@@ -15,10 +15,15 @@
 </head>
 <body>
   <noscript>실시간 새해 카운트다운을 보려면 자바스크립트를 켜 주세요.</noscript>
-  <div id="sky" aria-hidden="true"><canvas id="stars"></canvas><canvas id="shells"></canvas></div>
+  <div id="stage">
+  <div id="sky" aria-hidden="true"><img id="personal-background" hidden alt=""><canvas id="stars"></canvas><canvas id="shells"></canvas></div>
   <header>
-    <div class="brand"><img src="/spark.svg" alt="" width="38" height="38">새해 카운트다운</div>
+    <div class="brand"><img src="/spark.svg" alt="" width="38" height="38"><span id="brand-name">새해 카운트다운</span></div>
     <div class="actions">
+      <button id="customize" aria-label="화면 꾸미기" title="화면 꾸미기" aria-controls="look-editor" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18 15 6l3 3L6 21H3zm9-9 3 3M7 3v5M4.5 5.5h5M19 14v6m-3-3h6M20 2v3m-1.5-1.5h3"/></svg>
+        <span>꾸미기</span>
+      </button>
       <button id="sound" aria-label="효과음" aria-pressed="false" title="효과음 켜기">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M3 9h4l5-4.5v15L7 15H3Z"/>
@@ -43,6 +48,8 @@
     <h1>
       <span class="sr-only" id="title"></span>
       <span id="year" aria-hidden="true"></span>
+      <span id="personal-title" aria-hidden="true" hidden></span>
+      <img id="personal-logo" alt="" hidden>
       <span class="shine" aria-hidden="true"></span><span class="shine" aria-hidden="true"></span>
     </h1>
     <div id="board" role="timer" aria-live="off"></div>
@@ -70,6 +77,7 @@
     </div>
   </main>
   <footer><span class="beacon"></span>서울 기준<span class="divider"></span><time></time> KST</footer>
+  </div>
   <div id="notice" role="status"></div>
   <div class="sr-only" id="announcement" aria-live="polite"></div>
   <section id="theater" aria-label="함께 보기" hidden>

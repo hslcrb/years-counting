@@ -27,6 +27,8 @@ let transition
 
 function setYear(value) {
   year = value
+  document.body.dataset.year = year
+  document.dispatchEvent(new Event('countdown-year'))
   document.title = find('#title').textContent = `${year} 새해 카운트다운`
   const digits = [...String(year)].map(digit => {
     const image = new Image()
