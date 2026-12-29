@@ -71,7 +71,10 @@ function framePreview(panel, stage) {
     layer.style.width = area.width + 'px'
     layer.style.height = area.height + 'px'
   }
-  const observer = new ResizeObserver(fit)
+  const observer = new ResizeObserver(() => {
+    document.body.style.setProperty('--stage-height', stage.offsetHeight + 'px')
+    fit()
+  })
   observer.observe(panel)
   observer.observe(stage)
   window.addEventListener('resize', fit)
