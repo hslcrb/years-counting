@@ -3,7 +3,7 @@ import './mail.css'
 const find = selector => document.querySelector(selector)
 const posted = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Seoul' })
 const boardPath = '/api/asked/board'
-const modulePath = '/human-inbox.js'
+const modulePath = new URL('/human-inbox.js', location.origin).href
 const exchange = () => import(/* @vite-ignore */ modulePath)
 const tags = { dev: '@개발자', ai: '@ai' }
 
