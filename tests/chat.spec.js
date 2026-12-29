@@ -58,13 +58,17 @@ test('an invitation shares room history and images without granting host control
     expect(mediaUrl).toContain('/api/rooms/' + room + '/media/')
     await entry(host, photo).locator('.delete').click()
     await expect(receivedPhoto).toBeHidden()
-    expect((await guest.request.get(mediaUrl)).status()).toBe(404)
+    // Use the same HTTPS connection policy and origin as the visible image.
+    expect(await guest.evaluate(async url => (await fetch(url, { cache: 'no-store' })).status, mediaUrl)).toBe(404)
 
     await sendImage(guest, animation, 'gif', gif)
     const receivedGif = entry(host, animation).locator('img')
     await expect(receivedGif).toHaveJSProperty('naturalWidth', 1)
-    const response = await host.request.get(await receivedGif.evaluate(img => img.currentSrc))
-    expect(await response.body()).toEqual(Buffer.from(gif, 'base64'))
+    const received = await receivedGif.evaluate(async img => {
+      const response = await fetch(img.currentSrc, { cache: 'no-store' })
+      return Array.from(new Uint8Array(await response.arrayBuffer()))
+    })
+    expect(Buffer.from(received)).toEqual(Buffer.from(gif, 'base64'))
     await guest.reload()
     await expect(entry(guest, animation).locator('.delete')).toBeVisible()
     await entry(guest, animation).locator('.delete').click()
