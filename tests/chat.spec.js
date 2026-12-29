@@ -36,7 +36,7 @@ test('an invitation shares room history and images without granting host control
       await page.route(/^https:\/\/www\.youtube(?:-nocookie)?\.com\//, route => route.abort())
     }
     await host.goto('/')
-    await host.locator('#watch').click()
+    await host.locator('#broadcast-room').click()
     await host.locator('[data-camera="AKcsJqkcRP0"]').click()
     await expect(host).toHaveURL(/\?room=[a-f0-9-]{36}$/)
     await expect(host.locator('#switch-video')).toBeVisible()
@@ -91,7 +91,6 @@ test('local public chat renders plain text and muting only affects the reader', 
       client.on('websocket', socket => sockets.push(socket.url()))
       await client.goto(baseURL)
       expect(local(client.url())).toBe(true)
-      await client.locator('#open-chat').click()
       await expect.poll(() => sockets.some(url => new URL(url).pathname === '/api/rooms/public/socket')).toBe(true)
       expect(sockets.every(local)).toBe(true)
       await expect(client.locator('#message')).toBeEnabled()
@@ -115,7 +114,6 @@ test('local public chat renders plain text and muting only affects the reader', 
 test('replacing an attachment with a rejected file clears the previous image', async ({ page, baseURL }) => {
   test.skip(!['localhost', '127.0.0.1'].includes(new URL(baseURL).hostname), 'Local file check')
   await page.goto('/')
-  await page.locator('#open-chat').click()
   const file = page.locator('#file')
   await file.setInputFiles({ name: 'test.gif', mimeType: 'image/gif', buffer: Buffer.from(gif, 'base64') })
   await expect(page.locator('#draft-image')).toBeVisible()

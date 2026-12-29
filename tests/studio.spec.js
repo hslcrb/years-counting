@@ -116,7 +116,6 @@ test('no IndexedDB still permits a backup and tells the visitor', async ({ page 
 test('the editor preserves unsent public chat text and attachments', async ({ page, baseURL }) => {
   test.skip(!['127.0.0.1','localhost'].includes(new URL(baseURL).hostname), 'Keep public room tests local')
   await page.goto('/')
-  await page.locator('#open-chat').click()
   await expect(page.locator('#members')).toContainText('명')
   await page.locator('#message').fill('아직 보내지 않은 문구')
   await page.locator('#file').setInputFiles(asset)

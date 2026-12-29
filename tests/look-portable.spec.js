@@ -20,8 +20,17 @@ async function visit(page, baseURL, unexpected) {
     return route.continue()
   })
   await page.routeWebSocket('**/api/**', socket => {
-    unexpected.push(['WebSocket', new URL(socket.url()).pathname])
-    return socket.close()
+    // Entering the site opens a public chat now. Only the anonymous handshake and
+    // heartbeat may leave that socket, even while importing a private design.
+    const path = new URL(socket.url()).pathname
+    if (path !== '/api/rooms/public/socket') unexpected.push(['WebSocket', path])
+    socket.onMessage(raw => {
+      const data = JSON.parse(raw)
+      if (data.type === 'ping' && Object.keys(data).length === 1) return
+      if (data.type !== 'identify' || !/^[0-9a-f-]{36}$/.test(data.key) ||
+          Object.keys(data).length !== 2) unexpected.push(['frame', data.type])
+    })
+    socket.send(JSON.stringify({ type: 'hello', messages: [], count: 1 }))
   })
   await page.goto(baseURL)
   await page.locator('#customize').click()

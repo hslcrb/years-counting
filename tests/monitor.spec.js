@@ -35,7 +35,7 @@ test('desktop host, mobile follower, private link, live resume, VOD paused join 
   await Promise.all([player(host), player(guest)])
   await context.grantPermissions(['clipboard-write', 'clipboard-read'])
   await host.goto('/')
-  await host.locator('#watch').click()
+  await host.locator('#broadcast-room').click()
   await host.locator('#video-url').fill('https://example.org/live/AKcsJqkcRP0')
   await host.locator('#video-form button').click()
   await expect(host.locator('#pick-error')).toContainText('확인')
