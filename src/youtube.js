@@ -31,11 +31,10 @@ export function targetTime({ position, playing, updatedAt }, serverTime, elapsed
 
 // Keep the third-party player in its own origin. The iframe protocol may change,
 // so a failed handshake leaves the native controls and the watch link available.
-const embedOrigin = 'https://www.youtube-nocookie.com'
-function connectPlayer(frame, events) {
+export const embedOrigin = 'https://www.youtube-nocookie.com'
+export function connectPlayer(frame, events, id = 'monitor') {
   const info = { playerState: -1, currentTime: 0 }
   const channel = 'widget'
-  const id = 'monitor'
   let ready = false
   const post = data => frame.contentWindow?.postMessage(JSON.stringify({ id, channel, ...data }), embedOrigin)
   const command = (func, ...args) => post({ event: 'command', func, args })
@@ -59,12 +58,12 @@ function connectPlayer(frame, events) {
       clearTimeout(timeout)
       ready = true
       for (const name of ['onStateChange', 'onAutoplayBlocked', 'onError']) command('addEventListener', name)
-      events.ready()
+      events.ready?.()
     } else if (data.event === 'onStateChange') {
       info.playerState = data.info
-      events.state(data.info)
+      events.state?.(data.info)
     } else if (data.event === 'onAutoplayBlocked') events.error('영상에서 재생 버튼을 눌러 주세요')
-    else if (data.event === 'onError') events.error('재생할 수 없어요. YouTube에서 확인해 주세요')
+    else if (data.event === 'onError') events.error('재생할 수 없어요. YouTube에서 확인해 주세요', data.info)
   }
 
   window.addEventListener('message', receive)

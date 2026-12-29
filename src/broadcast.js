@@ -1,8 +1,7 @@
 import gsap from 'gsap'
-import { cameras } from './youtube.js'
+import { cameras, connectPlayer, embedOrigin } from './youtube.js'
 import './broadcast.css'
 
-const embedOrigin = 'https://www.youtube-nocookie.com'
 const stations = [
   ...Object.entries(cameras).map(([video, name]) => ({
     name, video, source: 'GiGAeyes Live TV',
@@ -64,7 +63,7 @@ export function setupBroadcast(root, openRoom) {
         <div class="tv-slot"></div>
         <div class="tv-standby">
           <strong role="status"></strong>
-          <button type="button" hidden>다시 연결</button>
+          <div hidden><button type="button">다시 연결</button><a target="_blank" rel="noopener noreferrer"></a></div>
         </div>
       </div>
       <div class="tv-dial" role="group" aria-label="채널 선택" aria-keyshortcuts="ArrowLeft ArrowRight">
@@ -89,25 +88,34 @@ export function setupBroadcast(root, openRoom) {
   const dial = find('.tv-dial')
   const buttons = [...dial.querySelectorAll('[data-station]')]
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
-  let active = 0, visible = false, video = '', request, timer
+  let active = 0, visible = false, video = '', request, timer, player
+
+  function releasePlayer() {
+    player?.destroy()
+    player = null
+  }
 
   function clear() {
     clearTimeout(timer)
     request?.abort()
     request = null
-    slot.replaceChildren()
+    releasePlayer()
     video = ''
   }
 
   function wait(message, failed = false) {
     standby.hidden = false
-    retry.hidden = !failed
+    retry.parentElement.hidden = !failed
+    const link = find('.tv-standby a')
+    link.href = video ? 'https://www.youtube.com/watch?v=' + video : stations[active].href
+    link.textContent = video ? 'YouTube에서 열기 ↗' : '공식 라이브 열기 ↗'
     find('.tv-standby strong').textContent = message
   }
 
   function embed(id) {
+    releasePlayer()
     const frame = document.createElement('iframe')
-    const params = new URLSearchParams({ playsinline: 1, rel: 0, origin: location.origin })
+    const params = new URLSearchParams({ enablejsapi: 1, playsinline: 1, rel: 0, origin: location.origin })
     frame.title = stations[active].name + ' YouTube 라이브'
     frame.referrerPolicy = 'strict-origin-when-cross-origin'
     frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'
@@ -115,6 +123,15 @@ export function setupBroadcast(root, openRoom) {
     video = id
     standby.hidden = true
     slot.replaceChildren(frame)
+    // An unavailable embed can still produce HTTP 200. Only explicit player
+    // errors replace its native controls. A handshake timeout leaves them intact.
+    player = connectPlayer(frame, {
+      error(_message, code) {
+        if (!Number.isFinite(code)) return
+        releasePlayer()
+        wait('이 화면에서 재생할 수 없어요', true)
+      },
+    }, 'broadcast')
   }
 
   async function tune() {
@@ -136,7 +153,7 @@ export function setupBroadcast(root, openRoom) {
       if (controller !== request || controller.signal.aborted) return
       const next = selectVideo(items, station.channel, video)
       if (!next) {
-        slot.replaceChildren()
+        releasePlayer()
         video = ''
         wait('지금은 공개 중인 생방송이 없어요', true)
       } else if (next !== video) embed(next)

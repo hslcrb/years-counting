@@ -43,6 +43,9 @@ body:is(.watching,.designing) #broadcast { display: none }
   display: grid; gap: 14px; place-items: center; align-content: center; text-align: center;
   color: #c0c9e3; font-size: clamp(15px,1.65cqw,20px);
 }
+#broadcast .tv-standby div { display: flex; gap: 12px; align-items: center }
+#broadcast .tv-standby a { color: #bcd4ff; font-size: 14px; font-weight: 600; text-underline-offset: 3px }
+#broadcast:has(.tv-standby:not([hidden]) div:not([hidden])) .tv-tag { display: none }
 #broadcast .tv-dial {
   display: grid; gap: clamp(9px,1.25cqw,19px); align-items: center;
   grid-template-columns: auto repeat(4,minmax(0,1fr)) auto;
