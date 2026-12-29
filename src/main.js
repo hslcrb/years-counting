@@ -66,7 +66,8 @@ function changeScene(state) {
   const reveal = { opacity: 0, y: 18, duration: .42, ease: 'power3.out', clearProps: 'transform,opacity' }
   transition = gsap.timeline()
   if (phase !== 'final') {
-    transition.from('#year img', { ...reveal, scale: .68, stagger: .045, ease: 'back.out(1.6)' }, 0)
+    const custom = find('#personal-title:not([hidden]), #personal-logo:not([hidden])')
+    transition.from(custom || '#year img', { ...reveal, scale: .68, stagger: .045, ease: 'back.out(1.6)' }, 0)
   }
   if (phase === 'countdown') {
     transition.from('.column', { ...reveal, rotationX: -70, y: 45, stagger: .045 }, entering ? .1 : 0)

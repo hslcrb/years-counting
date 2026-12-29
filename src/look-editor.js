@@ -1,3 +1,4 @@
+import gsap from 'gsap'
 import markup from './look-editor.html?raw'
 import { defaultLook, MAX_FILE_BYTES, parseLook, readAsset, validateLook } from './look-format.js'
 import { decodeLook, downloadLook, localLook } from './look-store.js'
@@ -239,6 +240,10 @@ export function setupLooks() {
     }
     if (change({ stickers: items })) {
       layer.select(items.length - 1)
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const added = all('#sticker-layer .decal').filter(node => Number(node.dataset.index) >= items.length - sources.length)
+        gsap.from(added, { opacity: .2, duration: .24, stagger: .025, clearProps: 'opacity' })
+      }
       find('#layer-list').scrollLeft = find('#layer-list').scrollWidth
     }
   }

@@ -88,10 +88,10 @@ export function createRenderer() {
     if (last?.colors !== colors) {
       const keys = Object.keys(colors)
       stage.classList.toggle('painted', keys.some(k => colors[k] !== originals.colors[k]))
-      for (const key of keys) stage.style.setProperty('--ink-' + key, colors[key])
+      for (const key of keys) document.body.style.setProperty('--ink-' + key, colors[key])
       const bright = light(colors.sky)
       stage.style.setProperty('--contrast', bright ? '#180f23' : '#ffffff')
-      stage.style.setProperty('--accent-ink', light(colors.accent) ? '#160f22' : '#ffffff')
+      document.body.style.setProperty('--accent-ink', light(colors.accent) ? '#160f22' : '#ffffff')
       stage.classList.toggle('daylight', bright)
       const [r, g, b] = colors.accent.slice(1).match(/../g).map(n => parseInt(n, 16))
       const hue = Math.atan2(Math.sqrt(3) * (g - b), 2 * r - g - b) * 180 / Math.PI

@@ -129,3 +129,31 @@ test('the editor preserves unsent public chat text and attachments', async ({ pa
   await expect(page.locator('#draft-image')).toBeVisible()
   await expect(page.locator('#name')).toHaveText(identity)
 })
+
+test('an eighty-character message is refitted when one uploaded font replaces another', async ({ page }) => {
+  await open(page)
+  await page.locator('[data-tab=type]').click()
+  await page.locator('#look-title').fill('W'.repeat(80))
+  for (const file of ['jua/files/jua-latin-400-normal.woff2', 'gowun-batang/files/gowun-batang-latin-700-normal.woff2']) {
+    await page.locator('#load-font').setInputFiles('node_modules/@fontsource/' + file)
+    await expect(page.locator('#look-editor')).toHaveAttribute('aria-busy', 'false')
+    await expect(page.locator('#look-feedback')).toContainText('내 글꼴을 적용했어요')
+    const overflow = await page.locator('#personal-title').evaluate(el =>
+      Math.max(el.scrollHeight - el.clientHeight, el.scrollWidth - el.clientWidth))
+    expect(overflow).toBeLessThanOrEqual(1)
+  }
+})
+
+test('custom lettering and assets stay out of the native sharing payload', async ({ page }) => {
+  await page.addInitScript(() => { navigator.share = async data => { window.shared = data } })
+  await open(page)
+  await page.locator('[data-tab=type]').click()
+  await page.locator('#look-title').fill('이 기기에만 있는 나만의 문구')
+  await page.locator('#look-brand').fill('내 로고')
+  await page.locator('#look-done').click()
+  await page.locator('#share').click()
+  const data = await page.evaluate(() => window.shared)
+  expect(data.url).toBe('https://newyear.rhee.life/')
+  expect(data.title).toMatch(/^\d{4} 새해 카운트다운$/)
+  expect(Object.keys(data).sort()).toEqual(['title', 'url'])
+})

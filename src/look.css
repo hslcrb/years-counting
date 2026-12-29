@@ -76,3 +76,14 @@
   #stage.painted #year { max-width: 69vw }
   #stage.painted #year img { max-width: 27%; object-fit: contain }
 }
+/* Keep uploaded images out of shared screens. Only the viewer's local palette follows the room. */
+#stage.painted ~ :is(#chat,#theater,#picker) {
+  background: linear-gradient(150deg, color-mix(in srgb, #11182e 78%, var(--ink-card)), color-mix(in srgb, #040815 88%, var(--ink-sky)));
+}
+#stage.painted ~ :is(#chat,#theater,#picker) :is(#send,#invite,#video-form button) {
+  background: var(--ink-accent); color: var(--accent-ink); border-color: #ffffff4a;
+}
+#stage.painted ~ :is(#chat,#theater) .mini-time::before {
+  background: var(--ink-accent); box-shadow: 0 0 14px var(--ink-accent);
+}
+#stage.painted ~ #chat .editor:focus-within { border-color: var(--ink-accent) }
