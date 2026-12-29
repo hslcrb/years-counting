@@ -107,3 +107,16 @@ test('local public chat renders plain text and muting only affects the reader', 
     await reader.close()
   }
 })
+
+test('replacing an attachment with a rejected file clears the previous image', async ({ page, baseURL }) => {
+  test.skip(!['localhost', '127.0.0.1'].includes(new URL(baseURL).hostname), 'Local file check')
+  await page.goto('/')
+  await page.locator('#open-chat').click()
+  const file = page.locator('#file')
+  await file.setInputFiles({ name: 'test.gif', mimeType: 'image/gif', buffer: Buffer.from(gif, 'base64') })
+  await expect(page.locator('#draft-image')).toBeVisible()
+  await file.setInputFiles({ name: 'fake.png', mimeType: 'image/png', buffer: Buffer.from('not an image') })
+  await expect(page.locator('#chat-error')).not.toBeEmpty()
+  await expect(page.locator('#draft-image')).toBeHidden()
+  await expect(page.locator('#send')).toBeDisabled()
+})

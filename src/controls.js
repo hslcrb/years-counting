@@ -102,7 +102,7 @@ export function setupControls() {
     timer = setTimeout(() => { notice.textContent = '' }, duration)
   }
   document.querySelector('#share').addEventListener('click', async () => {
-    const url = document.body.classList.contains('watching') ? location.href : document.querySelector('link[rel=canonical]').href
+    const url = document.querySelector('link[rel=canonical]').href
     if (navigator.share) {
       try {
         await navigator.share({ title: document.title, url })

@@ -139,7 +139,9 @@ export function createMonitor(container, send, isHost, status) {
         }, 1000)
       },
       state(state) {
-        if (isHost()) publish()
+        if (state === 3) status('영상 불러오는 중…')
+        else if (state === -1) status('재생이 멈췄어요. YouTube 연결을 확인해 주세요')
+        else if (isHost()) publish()
         else if (state === 1 && !current.playing) player.command('pauseVideo')
         else if (state === 1) status('함께 재생 중')
       },

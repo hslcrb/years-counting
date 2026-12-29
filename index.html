@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content" />
   <meta name="theme-color" content="#03040b" />
   <title>새해 카운트다운 · 서울</title>
   <meta name="description" content="밀리초까지 함께 세는 서울의 자정. 익명 채팅으로 인사를 나누고 석촌호수의 밤을 실시간으로 만나 보세요." />
@@ -53,11 +53,11 @@
     <div id="greeting" hidden>새해 복 많이 받으세요!</div>
     <div class="launch">
       <button id="preview">
-      <svg viewBox="0 0 20 20" aria-hidden="true">
-        <path class="play" d="M5 3.8Q5 2 6.6 2.85l10.1 6.2q1.5.95 0 1.9l-10.1 6.2Q5 18 5 16.2Z" fill="currentColor" stroke="none"/>
-        <path class="close" d="M5 5l10 10M15 5 5 15"/>
-      </svg>
-      <span>마지막 10초 미리보기</span>
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <path class="play" d="M5 3.8Q5 2 6.6 2.85l10.1 6.2q1.5.95 0 1.9l-10.1 6.2Q5 18 5 16.2Z" fill="currentColor" stroke="none"/>
+          <path class="close" d="M5 5l10 10M15 5 5 15"/>
+        </svg>
+        <span>마지막 10초 미리보기</span>
       </button>
       <button id="open-chat" aria-controls="chat" aria-expanded="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5c0 4.8-4.1 8.5-9 8.5a11 11 0 0 1-4-.8L3 21l1.3-5A8 8 0 0 1 3 11.5C3 6.8 7 3 12 3s9 3.8 9 8.5Z"/><path stroke-width="2.5" d="M8.2 11.5h.1m3.6 0h.1m3.6 0h.1"/></svg>
@@ -143,7 +143,7 @@
       </div>
     </form>
     <p id="pick-error" role="alert"></p>
-    <small>초대 링크가 있는 누구나 참여할 수 있어요. 방을 열면 YouTube 플레이어가 연결됩니다.</small>
+    <small>링크가 있는 누구나 들어올 수 있어요. 방을 열면 YouTube에 연결됩니다. 방장 탭은 열어 두세요.</small>
   </dialog>
   <dialog id="zoom" aria-label="첨부 이미지"><form method="dialog"><button aria-label="이미지 닫기">×</button></form><img alt="첨부 이미지 확대"></dialog>
   <script type="module" src="/src/main.js"></script>

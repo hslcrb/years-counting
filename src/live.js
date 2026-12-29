@@ -20,10 +20,12 @@ export function setupLive() {
 
   function clockTick() {
     const { remaining, phase, year } = getState(Date.now())
-    const [days, ...parts] = splitTime(remaining)
+    const [days, ...parts] = splitTime(Math.ceil(remaining / 1000) * 1000)
     const text = phase === 'celebrate' ? year + ' 새해 복 많이 받으세요!' :
       (days !== '00' ? Number(days) + '일 ' : '') + parts.slice(0, 3).join(' : ')
-    for (const node of document.querySelectorAll('.mini-time')) node.textContent = text
+    for (const node of document.querySelectorAll('.mini-time')) {
+      if (node.textContent !== text) node.textContent = text
+    }
     body.classList.toggle('midnight', phase !== 'countdown')
   }
 
