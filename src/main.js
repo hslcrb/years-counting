@@ -1,3 +1,4 @@
+import { setupLooks } from './look-editor.js'
 import { setupLive } from './live.js'
 import { setupControls } from './controls.js'
 import { setupSky } from './sky.js'
@@ -116,3 +117,4 @@ document.addEventListener('visibilitychange', () => {
 render()
 gsap.ticker.add(render)
 setupLive()
+setupLooks()
