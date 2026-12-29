@@ -1,6 +1,6 @@
 #chat .identity { flex-wrap: wrap; gap: 4px 6px }
-#chat .chat-privacy, #chat .chat-restore { color: #bad1ff; font-size: 12px; min-height: 24px; padding: 2px 4px; white-space: nowrap }
-#chat .chat-restore { display: flex; margin: 8px auto 0; padding: 4px 12px; border: var(--rule) }
+#chat .chat-privacy, #chat :is(.chat-restore,.chat-earlier) { color: #bad1ff; font-size: 12px; min-height: 24px; padding: 2px 4px; white-space: nowrap }
+#chat :is(.chat-restore,.chat-earlier) { display: flex; margin: 8px auto 0; padding: 4px 12px; border: var(--rule) }
 #chat .byline { flex-wrap: wrap; gap: 2px 6px; overflow-wrap: normal }
 #chat .byline button { min-height: 26px; min-width: 30px }
 #chat .report:hover { color: #ffb6ad }
