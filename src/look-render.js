@@ -1,4 +1,5 @@
 import { defaultLook } from './look-format.js'
+import { applyTuning } from './look-tuning.js'
 import './look.css'
 
 const find = selector => document.querySelector(selector)
@@ -66,6 +67,7 @@ export function createRenderer() {
     title.hidden = !!look.logo || !text
     year.hidden = !!look.logo || !title.hidden
     stage.classList.toggle('lettering', year.hidden)
+    find('#sticker-layer').dataset.font = look.font
     const head = find('h1')
     if (year.hidden) head.setAttribute('aria-label', look.logo ? '내 로고' : text)
     else head.removeAttribute('aria-label')
@@ -84,6 +86,7 @@ export function createRenderer() {
     if (last?.effects !== look.effects) {
       document.dispatchEvent(new CustomEvent('look-effects', { detail: look.effects }))
     }
+    if (last?.tuning !== look.tuning) applyTuning(stage, look.tuning)
     const { colors } = look
     if (last?.colors !== colors) {
       const keys = Object.keys(colors)
@@ -109,6 +112,7 @@ export function createRenderer() {
       stage.dataset.font = look.font
       letter()
       refit()
-    } else if (last?.greeting !== look.greeting) refit()
+    } else if (last.greeting !== look.greeting || last.tuning?.tracking !== look.tuning?.tracking ||
+        last.tuning?.weight !== look.tuning?.weight) refit()
   }
 }

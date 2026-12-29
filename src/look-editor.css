@@ -192,3 +192,60 @@ body.designing {
   #look-status { font-size: 11px }
   #look-editor #look-done { padding: 0 10px }
 }
+
+#look-editor [data-pane=tuning] > .section-caption { margin-top: 0 }
+#tuning-groups details { border-top: 1px solid var(--border) }
+#tuning-groups details[open] { padding-bottom: 16px }
+#tuning-groups summary {
+  display: flex; justify-content: space-between; align-items: center; cursor: pointer; list-style: none;
+  font-size: 15px; font-weight: 720; min-height: 48px; outline-offset: -2px;
+}
+#tuning-groups summary::-webkit-details-marker { display: none }
+#tuning-groups summary::after {
+  content: ''; width: 7px; height: 7px; border: solid #65718d; border-width: 0 1.5px 1.5px 0;
+  rotate: 45deg; margin-right: 6px;
+}
+#tuning-groups details[open] summary::after { rotate: 225deg }
+.tune-options, .look-dial {
+  display: grid; grid-template-columns: 90px minmax(0,1fr); align-items: center; gap: 8px; min-height: 43px;
+  font-size: 13px; color: #353950; font-weight: 590;
+}
+.tune-options > div { display: flex; gap: 3px; padding: 3px; border-radius: 10px; background: #f0f1f6 }
+#look-editor .tune-options button {
+  flex: 1; padding: 2px; min-height: 30px; border-radius: 8px; border: 0; font-size: 12px; background: transparent;
+}
+#look-editor .tune-options button[aria-pressed=true] { background: white; box-shadow: 0 1px 4px #13174022 }
+.look-dial { grid-template-columns: 90px minmax(0,1fr) 74px; gap: 9px }
+.look-dial > span {
+  display: flex; align-items: center; justify-content: center; padding: 0 6px 0 2px; gap: 3px;
+  background: #f3f5fa; border: 1px solid #e0e4ee; border-radius: 8px; min-height: 32px;
+  font-size: 12px; color: #65718d;
+}
+.look-dial input { min-width: 0; width: 100%; padding: 0; margin: 0; background: none; border: 0; border-radius: 6px }
+.look-dial input[type=number] { appearance: textfield; text-align: right; font: inherit; font-size: 13px; color: #151b34 }
+.look-dial input::-webkit-inner-spin-button, .look-dial input::-webkit-outer-spin-button { appearance: none }
+#look-editor .look-dial input[type=range] {
+  height: 34px; accent-color: var(--accent); cursor: pointer; appearance: none;
+  background: linear-gradient(to right,var(--accent) var(--filled), #dde2ee var(--filled)) center / 100% 4px no-repeat;
+}
+.look-dial input::-webkit-slider-thumb {
+  appearance: none; width: 15px; height: 15px; background: white; border: 2px solid var(--accent);
+  border-radius: 50%; box-shadow: 0 1px 3px #0f256b3d;
+}
+.look-dial input::-moz-range-thumb {
+  width: 12px; height: 12px; background: white; border: 2px solid var(--accent); border-radius: 50%;
+}
+#look-editor #add-lettering { width: 100%; margin-top: 13px; color: #2448c3; min-height: 43px; background: #f6f8ff }
+#add-lettering strong { font-size: 18px; letter-spacing: -.06em }
+#edit-lettering { margin: 12px 0; font-size: 13px; font-weight: 600 }
+#edit-lettering > div { display: flex; gap: 9px; margin-top: 6px }
+#edit-lettering input[type=text] { min-width: 0 }
+#sticker-color { height: 46px; width: 48px; flex: none; padding: 3px; border-radius: 9px; background: white; border: 1px solid var(--border) }
+#layer-dials { grid-column: 1/-1 }
+@media (max-width:400px), (orientation:landscape) and (max-width:680px) {
+  #look-editor .studio-tabs svg { display: none }
+  #look-editor .studio-tabs button { font-size: 12px; white-space: nowrap }
+  .tune-options { grid-template-columns: 70px minmax(0,1fr); gap: 4px }
+  .look-dial { grid-template-columns: 80px minmax(0,1fr) 66px; gap: 6px }
+  .look-dial, .tune-options { font-size: 12px }
+}

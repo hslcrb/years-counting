@@ -87,3 +87,76 @@
   background: var(--ink-accent); box-shadow: 0 0 14px var(--ink-accent);
 }
 #stage.painted ~ #chat .editor:focus-within { border-color: var(--ink-accent) }
+
+/* Relative transforms keep the responsive board and the entrance animation independent. */
+#stage.tuned h1, .postcard.tuned b {
+  translate: calc(100% * var(--t-titleX)) calc(100% * var(--t-titleY));
+  rotate: var(--t-titleAngle); scale: var(--t-titleScale);
+}
+#stage.tuned #personal-title, .postcard.tuned b { letter-spacing: calc(1em * var(--t-tracking)) }
+#stage.tuned #board, .postcard.tuned .post-row {
+  translate: 0 calc(100% * var(--t-boardY));
+  rotate: var(--t-boardAngle); scale: var(--t-boardScale);
+}
+#stage.tuned #board { column-gap: calc(var(--gap) * var(--t-gap)) }
+#stage.tuned .column::after {
+  left: calc(100% + var(--gap) * var(--t-gap) / 2);
+  width: calc(var(--gap) * min(var(--t-gap),1) / 4);
+}
+#stage:is([data-marks=units],[data-marks=none]) .column::after { display: none }
+#stage[data-marks=none] .unit { visibility: hidden }
+:is(#stage,.postcard)[data-layout=arch] :is(.column,.post-row > i):nth-child(3) { translate: 0 -8% }
+:is(#stage,.postcard)[data-layout=arch] :is(.column,.post-row > i):is(:first-child,:last-child) { translate: 0 6% }
+:is(#stage,.postcard)[data-layout=zigzag] :is(.column,.post-row > i):nth-child(even) { translate: 0 -6% }
+:is(#stage,.postcard)[data-layout=zigzag] :is(.column,.post-row > i):nth-child(odd) { translate: 0 6% }
+#stage.tuned .card, .postcard.tuned .post-row i {
+  border-radius: calc(var(--height) * var(--t-radius));
+  opacity: var(--t-cardOpacity);
+  outline: var(--t-outline) solid currentColor;
+  outline-offset: calc(-1 * var(--t-outline));
+}
+#stage.tuned .card::after { opacity: var(--t-fold) }
+#stage.tuned .card :is(.base,.flap,.frame) {
+  font-weight: var(--t-weight); text-shadow: 0 0 var(--t-glow) currentColor;
+}
+#stage.tuned .card span { scale: calc(var(--fit-x,1) * var(--t-digitScale)) var(--t-digitScale) }
+#stage[data-surface=flat] .card { --surface: var(--ink-card); box-shadow: none }
+#stage[data-surface=flat] .column:last-child .card { --surface: var(--ink-accent) }
+#stage:is([data-surface=clear],[data-surface=wire]) .card,
+.postcard:is([data-surface=clear],[data-surface=wire]) .post-row i {
+  --surface: transparent; box-shadow: none; color: inherit; background: transparent;
+}
+#stage:is([data-surface=clear],[data-surface=wire]) .card :is(.flap,.reel),
+#stage:is([data-surface=clear],[data-surface=wire]) .card::before,
+#stage:is([data-surface=clear],[data-surface=wire]) .card::after { display: none }
+#stage[data-surface=wire] .card, .postcard[data-surface=wire] .post-row i {
+  outline-width: max(1px,var(--t-outline)); outline-offset: calc(-1 * max(1px,var(--t-outline)));
+}
+#stage[data-surface=clear] .card, .postcard[data-surface=clear] .post-row i { outline: none }
+.postcard.tuned .post-row { --height: 17.5cqw; gap: calc(2cqw * var(--t-gap)) }
+.postcard.tuned .post-row i { font-weight: var(--t-weight) }
+#stage.tuned #personal-background, .postcard.tuned .post-bg {
+  opacity: var(--t-photoOpacity); scale: var(--t-photoZoom);
+  object-position: calc(100% * var(--t-photoX)) calc(100% * var(--t-photoY));
+  transform-origin: calc(100% * var(--t-photoX)) calc(100% * var(--t-photoY));
+  filter: blur(var(--t-blur)) saturate(var(--t-saturation));
+}
+#stage.tuned :is(#stars,#shells) { opacity: var(--t-fxOpacity); filter: hue-rotate(calc(var(--tint,0deg) + var(--t-fxHue))) }
+#stage.daylight.tuned :is(#stars,#shells) { opacity: calc(.64 * var(--t-fxOpacity)) }
+#stage.tuned #sky::after, .postcard.tuned::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse farthest-corner,transparent 37%,rgb(0 0 0 / var(--t-vignette)));
+}
+.postcard.tuned::after { z-index: -1 }
+#stage.tuned #sky::before, .postcard.tuned::before {
+  content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: .18;
+  background: var(--grain,none);
+}
+.postcard.tuned::before { z-index: -1 }
+#stage.tuned #personal-background { z-index: -1 }
+:is(#stage,.postcard)[data-pattern=dots] { --grain: radial-gradient(circle,currentColor 1px,transparent 1.5px) center / 15px 15px }
+:is(#stage,.postcard)[data-pattern=grid] {
+  --grain: linear-gradient(currentColor 1px,transparent 1px) center / 32px 32px,
+    linear-gradient(90deg,currentColor 1px,transparent 1px) center / 32px 32px;
+}
+:is(#stage,.postcard)[data-pattern=stripe] { --grain: repeating-linear-gradient(120deg,transparent 0 12px,currentColor 12px 13px) }

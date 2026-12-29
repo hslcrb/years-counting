@@ -1,3 +1,4 @@
+import { paintStickerText } from './sticker-text.js'
 import './sticker-layer.css'
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, Math.round(value * 100) / 100))
@@ -34,6 +35,7 @@ function createNode(src) {
   const node = document.createElement('div')
   node.className = 'decal'
   node.setAttribute('role', 'button')
+  if (src === 'text') return node
   const image = new Image()
   image.alt = ''
   image.draggable = false
@@ -62,6 +64,8 @@ export function createStickerLayer({ onChange, onSelect }) {
 
   function paint(index, item) {
     position(nodes[index], item)
+    if (item.src === 'text') paintStickerText(nodes[index], item)
+    nodes[index].firstChild.style.opacity = (item.opacity ?? 100) / 100
     nodes[index].firstChild.style.transform = item.flip ? 'scaleX(-1)' : ''
     if (selected === index) position(frame, item)
   }

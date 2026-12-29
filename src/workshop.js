@@ -1,5 +1,7 @@
 import gsap from 'gsap'
 import markup from './workshop.html?raw'
+import { paintStickerText } from './sticker-text.js'
+import { applyTuning } from './look-tuning.js'
 import { validateLook } from './look-format.js'
 import { decodeLook } from './look-store.js'
 import { editions, publicLook } from './editions.js'
@@ -37,6 +39,7 @@ function postcard(look) {
   for (const key of ['sky', 'card', 'accent', 'text']) {
     card.style.setProperty('--p-' + key, look.colors[key])
   }
+  if (look.tuning) applyTuning(card, look.tuning)
   if (look.background) illustration(card, look.background).className = 'post-bg'
   const title = element('b')
   if (look.logo) illustration(title, look.logo)
@@ -56,7 +59,12 @@ function postcard(look) {
   for (const n of ['00', '00', '00', '07', '527']) row.append(element('i', n))
   card.append(title, row)
   for (const item of look.stickers ?? []) {
-    const img = illustration(card, item.src)
+    const img = item.src === 'text' ? element('span') : illustration(card, item.src)
+    if (item.src === 'text') {
+      paintStickerText(img, item)
+      card.append(img)
+    }
+    img.style.opacity = (item.opacity ?? 100) / 100
     img.style.left = item.x + '%'
     img.style.top = item.y + '%'
     img.style.width = item.size * .60 + '%'
