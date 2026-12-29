@@ -47,7 +47,7 @@ test('preview can be cancelled and never changes the live target', async ({ page
   await expect(page.locator('.card .base')).toHaveText(['00','00','01','02','123'])
 })
 
-for (const [width, height] of [[320,568], [390,844], [844,390], [768,1024], [1440,900]]) {
+for (const [width, height] of [[320,568], [390,844], [844,390], [812,281], [568,270], [768,1024], [1440,900]]) {
   test(`no overflow at ${width}×${height} with three-digit days`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await page.emulateMedia({ reducedMotion: 'reduce' })

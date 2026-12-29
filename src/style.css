@@ -121,23 +121,23 @@ h1 { margin: 0 0 min(6.5vh, 4.9vw); position: relative; height: var(--year) }
 .card .base, .flap {
   position: absolute; inset: 0; display: grid; place-items: center;
   background: var(--surface); backface-visibility: hidden;
-  font-size: 69cqw; line-height: 1; font-weight: 690;
-  font-variant-numeric: tabular-nums; letter-spacing: -.036em;
+  font-size: 66cqw; line-height: 1; font-weight: 690;
+  font-variant-numeric: tabular-nums; letter-spacing: 0;
 }
-.card span { padding-right: .036em; transform: scaleY(1.23) }
+.card span { transform: scaleY(1.29) }
 .flap { display: none; transform-origin: center; z-index: 1 }
 .moving .flap { display: grid }
 .top { clip-path: inset(0 0 50% 0) }
 .bottom { clip-path: inset(50% 0 0 0) }
-.triple :is(.base, .flap), .column:last-child .base { font-size: 47cqw }
-.triple span { transform: scaleY(1.58) }
+.triple :is(.base, .flap), .column:last-child .base { font-size: 44cqw }
+.triple span { transform: scaleY(1.66) }
 .column:last-child .card {
   --surface: linear-gradient(155deg,#4781ff 0%,#225ff6 42%,#1045e1 100%);
   --edge-light: #c2d6ff99;
   --line: #07195dce;
   box-shadow: 0 3px 0 #1237a2, 0 7px 0 -1px #091842, 0 10px 55px #1551f72e;
 }
-.column:last-child .card span { transform: scaleY(1.39) }
+.column:last-child .card span { transform: scaleY(1.49) }
 .unit {
   display: block; margin-top: clamp(14px,2.7vh,36px);
   font-size: clamp(10px, .95vw, 21px); letter-spacing: .2em; padding-left: .2em;
@@ -189,10 +189,10 @@ footer {
   }
   .column { grid-column: span 2 }
   .column:nth-child(n+4) { grid-column: span 3; --height: min(34vw,18vh) }
-  .column:nth-child(4) .card :is(.base,.flap) { font-size: min(68cqw,16vh) }
-  .column:nth-child(5) .card .base { font-size: min(46cqw,13vh) }
-  .card .base, .flap { font-size: min(70cqw,12vh) }
-  .triple :is(.base, .flap) { font-size: min(46cqw,10vh) }
+  .column:nth-child(4) .card :is(.base,.flap) { font-size: min(66cqw,16vh) }
+  .column:nth-child(5) .card .base { font-size: min(44cqw,13vh) }
+  .card .base, .flap { font-size: min(66cqw,12vh) }
+  .triple :is(.base, .flap) { font-size: min(44cqw,10vh) }
   .column:not(:last-child)::after { display: none }
   .unit { margin-top: 12px; font-size: clamp(9px,2.35vw,13px); letter-spacing: .15em }
   #preview { margin-top: 5vh; height: 46px; font-size: 14px }
@@ -218,4 +218,11 @@ footer {
 }
 @media (prefers-reduced-motion: reduce) {
   button { transition: none }
+}
+@media (max-height: 310px) and (orientation: landscape) {
+  header { padding-top: 5px }
+  .unit { margin-top: 8px }
+  #preview { margin-top: 3vh; height: 32px }
+  footer { padding: 4px 0 }
+  #last { font-size: 31vh }
 }
