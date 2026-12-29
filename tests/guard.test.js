@@ -70,7 +70,7 @@ test('three distinct reporters remove message, votes and media together, even on
   assert.equal(JSON.stringify(history(sql, 4)).includes('network'), false);
   assert.equal(report(sql, id, 'c', 'network3', 5), 'removed');
   assert.equal(sql.exec('SELECT COUNT(*) AS n FROM reports').one().n, 0);
-  assert.equal(sql.exec('SELECT COUNT(*) AS n FROM media').one().n, 0);
+  assert.equal(sql.exec('SELECT COUNT(*) AS n FROM shared_media').one().n, 0);
   assert.deepEqual(history(sql, 6), []);
 });
 

@@ -5,7 +5,7 @@ import { parseAttachment } from './media.js';
 import { compact, isAbusive } from './moderation.js';
 import {
   DAY, HOUR, MINUTE, MAX_FRAME, anonymousUser, chatText, consume, createTables,
-  history, identify, isId, newVideo, pace, playback, remove, report, save, trim,
+  history, identify, isId, loadMedia, newVideo, pace, playback, remove, report, resolveMedia, save, trim,
 } from './room.js';
 
 const missing = '방을 찾을 수 없거나 만료됐어요.';
@@ -150,8 +150,7 @@ export class CountdownRoom extends DurableObject {
     const now = Date.now();
     if (!this.#available(now)) return fail(404, missing);
     if (!await this.#allow(client, 'media', now)) return fail(429, slowDown);
-    const [file] = this.sql.exec(`SELECT mime, bytes FROM media JOIN messages USING (id)
-      WHERE id = ? AND sent > ?`, id, now - HOUR).toArray();
+    const file = loadMedia(this.sql, id, now);
     if (!file) return fail(404, '이미지가 없거나 만료됐어요.');
     return new Response(file.bytes, {
       headers: { ...headers, 'Content-Type': file.mime, 'Content-Security-Policy': "default-src 'none'; sandbox" },
@@ -247,27 +246,40 @@ export class CountdownRoom extends DurableObject {
         if (!remove(this.sql, data.id, session)) return error('삭제할 수 없는 메시지예요.');
         return this.#broadcast({ type: 'delete', id: data.id });
       case 'chat': {
-        const image = data.image != null;
+        const reuse = data.mediaId != null;
+        if (reuse && (!isId(data.mediaId) || data.image != null)) return error(invalid);
+        const image = reuse || data.image != null;
         const text = chatText(data.text, image);
         if (text === null) return error('메시지는 300자까지 보낼 수 있어요.');
         if (!consume(this.sql, session.client, 'chat', now) ||
             (image && !consume(this.sql, session.client, 'image', now))) return error(slowDown);
         if (isAbusive(text)) return error('다른 사람을 비하하거나 위협하는 표현을 고쳐 주세요.');
         let attachment;
-        if (image) {
+        if (image && !reuse) {
           try { attachment = parseAttachment(data.image); } catch (cause) { return error(cause.message); }
+          const bytes = await crypto.subtle.digest('SHA-256', attachment.bytes);
+          attachment.fingerprint = btoa(String.fromCharCode(...new Uint8Array(bytes)));
         }
+        const normalized = compact(text);
+        if (everyone && !normalized && !image) return error('보이는 글자를 입력해 주세요.');
+        const textHash = everyone && normalized ? await digest(client + ':' + normalized) : null;
+        // No awaits from lookup to commit. A concurrent trim/delete cannot leave an orphan.
+        const at = Date.now();
+        const existing = image && resolveMedia(this.sql, data.mediaId, attachment?.fingerprint, at);
+        if (reuse && !existing) return error('다시 보낼 사진이 만료되거나 삭제됐어요.');
+        const id = crypto.randomUUID();
+        const message = { id, author: session.self, text, at, image };
+        if (image) message.mediaId = existing?.id ?? id;
         if (everyone) {
-          const normalized = compact(text);
-          if (!normalized && !image) return error('보이는 글자를 입력해 주세요.');
-          const textHash = normalized ? await digest(client + ':' + normalized) : null;
-          const imageHash = image ? await digest(client + ':' + data.image) : null;
-          const status = pace(this.sql, client, now, textHash, imageHash);
+          const fingerprint = existing?.fingerprint ?? attachment?.fingerprint ?? existing?.id;
+          // An intentional new caption can quote a photo. Empty or identical repeats
+          // still hit the spam guard and all references spend the normal image quota.
+          const signature = image ? fingerprint + ':' + (textHash ?? '') : null;
+          const status = pace(this.sql, client, at, textHash, signature);
           if (status === 'repeat') return error('같은 글이나 이미지를 연달아 보낼 수 없어요.');
           if (status === 'fast') return error('메시지를 너무 빨리 보내고 있어요. 잠시 후 다시 보내 주세요.');
         }
-        const message = { id: crypto.randomUUID(), author: session.self, text, at: now, image };
-        this.storage.transactionSync(() => save(this.sql, message, attachment));
+        this.storage.transactionSync(() => save(this.sql, message, existing ? null : attachment));
         this.#trim(now);
         return this.#broadcast({ type: 'chat', message });
       }

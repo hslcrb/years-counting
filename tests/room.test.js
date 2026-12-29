@@ -3,7 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import {
   HOUR, MINUTE, anonymousUser, chatText, consume, createTables, history,
-  identify, isId, newVideo, playback, remove, save, trim,
+  identify, isId, loadMedia, newVideo, playback, remove, resolveMedia, save, trim,
 } from '../worker/room.js';
 
 // Run the same parameterized statements against SQLite, without starting a Worker.
@@ -27,7 +27,7 @@ function write(sql, at, image = false) {
   save(sql, message, image ? { mime: 'image/png', bytes: Uint8Array.of(1, 2, 3) } : null);
   return message;
 }
-const imageCount = sql => sql.exec('SELECT COUNT(*) AS n FROM media').one().n;
+const imageCount = sql => sql.exec('SELECT COUNT(*) AS n FROM shared_media').one().n;
 
 test('room and video IDs cannot be paths, arrays or untrusted URLs', () => {
   const id = crypto.randomUUID();
@@ -129,4 +129,43 @@ test('per-client limits are independent by action and reset after one minute', t
   assert.equal(consume(sql, 'b', 'image', MINUTE), true);
   assert.equal(consume(sql, 'a', 'chat', MINUTE), true);
   assert.equal(consume(sql, 'a', 'image', MINUTE + 1), true);
+});
+
+test('one file serves multiple posts and is collected only after its last active reference', t => {
+  const sql = database(t);
+  const first = { id: crypto.randomUUID(), author, text: '', at: 100, image: true };
+  const file = { bytes: Uint8Array.of(1, 2, 3), mime: 'image/gif', fingerprint: 'identical' };
+  save(sql, first, file);
+  const match = resolveMedia(sql, null, 'identical', 101);
+  assert.equal(match.id, first.id);
+  assert.equal(resolveMedia(database(t), first.id, null, 101), undefined);
+  const repost = { ...first, id: crypto.randomUUID(), mediaId: match.id, at: 130 };
+  save(sql, repost);
+  assert.equal(imageCount(sql), 1);
+  assert.equal(sql.exec('SELECT COUNT(*) AS n FROM media_refs').one().n, 2);
+  assert.deepEqual(loadMedia(sql, repost.id, 131).bytes, file.bytes);
+  assert.equal(remove(sql, first.id, { self: author, host: false }), true);
+  assert.equal(imageCount(sql), 1);
+  assert.equal(resolveMedia(sql, first.id, null, HOUR + 129).id, first.id);
+  assert.deepEqual(loadMedia(sql, first.id, HOUR + 129).bytes, file.bytes);
+  assert.equal(resolveMedia(sql, first.id, null, HOUR + 130), undefined);
+  assert.equal(loadMedia(sql, first.id, HOUR + 130), undefined);
+  trim(sql, HOUR + 130);
+  assert.equal(imageCount(sql), 0);
+});
+
+test('v1 chat upgrades keep old media paths valid, including across repeated wake-ups', t => {
+  const sql = database(t);
+  sql.exec('CREATE TABLE media (id TEXT PRIMARY KEY REFERENCES messages(id) ON DELETE CASCADE, mime TEXT, bytes BLOB)');
+  const row = { id: crypto.randomUUID(), author, at: 1, image: true, text: '' };
+  sql.exec('INSERT INTO messages VALUES (?, ?, ?, ?, ?)', row.id, author.id, 1, 1, JSON.stringify(row));
+  const bytes = Uint8Array.of(9, 12);
+  sql.exec('INSERT INTO media VALUES (?, ?, ?)', row.id, 'image/gif', bytes);
+  createTables(sql);
+  createTables(sql);
+  assert.deepEqual(history(sql, 2), [row]);
+  assert.deepEqual(loadMedia(sql, row.id, 2).bytes, bytes);
+  assert.equal(imageCount(sql), 1);
+  assert.ok(remove(sql, row.id, { self: author, host: false }));
+  assert.equal(imageCount(sql), 0);
 });

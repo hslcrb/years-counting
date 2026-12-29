@@ -55,9 +55,19 @@ export function createTables(sql) {
     CREATE TABLE IF NOT EXISTS messages (
       id TEXT PRIMARY KEY, author TEXT, sent INTEGER, image INTEGER, content TEXT
     );
-    CREATE TABLE IF NOT EXISTS media (
-      id TEXT PRIMARY KEY REFERENCES messages(id) ON DELETE CASCADE, mime TEXT, bytes BLOB
+    CREATE TABLE IF NOT EXISTS shared_media (
+      id TEXT PRIMARY KEY, mime TEXT NOT NULL, bytes BLOB NOT NULL, fingerprint TEXT
     );
+    CREATE TABLE IF NOT EXISTS media_refs (
+      id TEXT PRIMARY KEY REFERENCES messages(id) ON DELETE CASCADE,
+      asset TEXT NOT NULL REFERENCES shared_media(id)
+    );
+    CREATE INDEX IF NOT EXISTS by_asset ON media_refs(asset);
+    CREATE TRIGGER IF NOT EXISTS collect_image AFTER DELETE ON media_refs
+    BEGIN
+      DELETE FROM shared_media WHERE id = OLD.asset
+        AND NOT EXISTS(SELECT 1 FROM media_refs WHERE asset = OLD.asset);
+    END;
     CREATE TABLE IF NOT EXISTS reports (
       id TEXT REFERENCES messages(id) ON DELETE CASCADE, voter TEXT, PRIMARY KEY(id, voter)
     );
@@ -65,6 +75,27 @@ export function createTables(sql) {
       client TEXT PRIMARY KEY, expires INTEGER, counts TEXT
     )
   `);
+  // Upgrade occupied rooms in-place. v1 used the first message ID as its media URL.
+  if (sql.exec("SELECT name FROM sqlite_schema WHERE type='table' AND name='media'").toArray().length) {
+    sql.exec('INSERT OR IGNORE INTO shared_media(id,mime,bytes) SELECT id,mime,bytes FROM media');
+    sql.exec('INSERT OR IGNORE INTO media_refs SELECT id,id FROM media');
+    sql.exec('DROP TABLE media');
+  }
+}
+
+// Only active references in this room authorize a resend. No BLOB is read here.
+export function resolveMedia(sql, id, fingerprint, now) {
+  const criterion = id ? 's.id' : 's.fingerprint';
+  return sql.exec(`SELECT s.id, s.fingerprint FROM shared_media s
+    JOIN media_refs r ON s.id = r.asset JOIN messages m ON m.id = r.id
+    WHERE ${criterion} = ? AND m.sent > ? LIMIT 1`, id || fingerprint, now - HOUR).toArray()[0];
+}
+
+export function loadMedia(sql, id, now) {
+  // Older open clients still construct the path from the message ID.
+  return sql.exec(`SELECT s.mime, s.bytes FROM media_refs r JOIN messages m USING (id)
+    JOIN shared_media s ON s.id = r.asset WHERE (s.id = ? OR m.id = ?)
+    AND m.sent > ? LIMIT 1`, id, id, now - HOUR).toArray()[0];
 }
 
 export function history(sql, now) {
@@ -76,7 +107,11 @@ export function save(sql, message, attachment) {
   sql.exec('INSERT INTO messages VALUES (?, ?, ?, ?, ?)',
     message.id, message.author.id, message.at, Number(message.image), JSON.stringify(message));
   if (attachment) {
-    sql.exec('INSERT INTO media VALUES (?, ?, ?)', message.id, attachment.mime, attachment.bytes);
+    sql.exec('INSERT INTO shared_media VALUES (?, ?, ?, ?)',
+      message.id, attachment.mime, attachment.bytes, attachment.fingerprint ?? null);
+  }
+  if (message.image) {
+    sql.exec('INSERT INTO media_refs VALUES (?, ?)', message.id, message.mediaId ?? message.id);
   }
 }
 
