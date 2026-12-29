@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <radialGradient id="candy" cx=".34" cy=".23" r=".82">
+      <stop stop-color="#ffb1e3"/><stop offset=".26" stop-color="#ff5ca8"/><stop offset=".56" stop-color="#ff287f"/>
+      <stop offset=".81" stop-color="#ce075e"/><stop offset=".94" stop-color="#ff5b98"/><stop offset="1" stop-color="#ffb4c5"/>
+    </radialGradient>
+    <linearGradient id="shine" x2=".29" y2="1">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#ffe5fb" stop-opacity="0"/>
+    </linearGradient>
+    <path id="heart" d="M80 44C49-1 2 27 12 71c7 30 40 58 58 69q10 6 20 0c24-15 53-40 59-71 9-45-42-68-69-25Z"/>
+  </defs>
+  <g transform="rotate(-9 80 80)">
+    <use href="#heart" stroke="#fff9f7" stroke-width="9"/>
+    <use href="#heart" fill="url(#candy)" stroke="#ba145e" stroke-width="2"/>
+    <path fill="url(#shine)" d="M18 59C18 31 51 12 73 44c4 6-1 14-6 17C51 49 33 70 18 59Zm63-10q17-30 42-21c14 5 15 20 0 19-18-1-20 14-42 2Z"/>
+    <path stroke="#fff" stroke-width="9" d="M24 59q1-16 15-22"/>
+    <circle cx="24" cy="74" r="4" fill="#fff9f2"/>
+    <path stroke="#ffd9dc" stroke-width="3" d="M109 115q24-21 30-43m-38 50-6 4"/>
+    <path fill="#ffc5eb" d="M58 116q18 14 35 11-13 16-35-11"/>
+    <path fill="#fff" d="M117 22q0 21 17 21-17 1-18 21-2-20-17-21 16-1 18-21Z"/>
+  </g>
+</svg>

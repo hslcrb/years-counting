@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="satin" x1=".6" x2=".3" y2="1">
+      <stop stop-color="#c23a71"/><stop offset=".17" stop-color="#ff89b8"/><stop offset=".32" stop-color="#ffe8f0"/>
+      <stop offset=".52" stop-color="#ff98c8"/><stop offset=".77" stop-color="#ec528b"/><stop offset=".92" stop-color="#ffabcf"/>
+      <stop offset="1" stop-color="#b82060"/>
+    </linearGradient>
+    <linearGradient id="tail" x1=".85" x2=".45" y2="1">
+      <stop stop-color="#cb1c68"/><stop offset=".3" stop-color="#ff82b8"/><stop offset=".59" stop-color="#fff2f5"/>
+      <stop offset=".72" stop-color="#ffb2d1"/><stop offset=".91" stop-color="#f75397"/><stop offset="1" stop-color="#ba2d6b"/>
+    </linearGradient>
+    <linearGradient id="fold" x1=".1" y1=".35" x2="1" y2=".5">
+      <stop stop-color="#ff98c0"/><stop offset=".53" stop-color="#c71866"/><stop offset="1" stop-color="#7c1349"/>
+    </linearGradient>
+    <path id="end" d="M76 64Q51 108 13 110l23 11-4 23Q74 127 82 72Z"/>
+    <path id="tie" d="M77 57C52 24 21 7 14 33 7 57 5 76 13 85 23 96 51 83 77 66Z"/>
+    <g id="outline"><use href="#end"/><use href="#tie"/></g>
+    <g id="half">
+      <use href="#end" fill="url(#tail)" stroke="#ca366e" stroke-width="2"/>
+      <path d="M38 138Q64 119 71 96" stroke="#ffd7e8" stroke-width="2.8"/>
+      <use href="#tie" fill="url(#satin)" stroke="#bd2b67" stroke-width="2"/>
+      <path d="M13 82C5 67 47 56 74 63 53 76 21 96 13 82Z" fill="url(#fold)"/>
+      <path fill="#c02d69" d="M73 58Q39 34 38 45q1 4 35 13"/>
+      <path d="M17 52q2-21 10-23t16 5M18 60l-.5 2" stroke="#fff2f4" stroke-width="4"/>
+      <path d="M21 70q17-10 38-9" stroke="#fff3f7" stroke-width="2.4"/>
+    </g>
+  </defs>
+  <g transform="rotate(-5 80 80)">
+    <g stroke="#fffcfc" stroke-width="9"><use href="#outline"/><use href="#outline" transform="translate(160) scale(-1 1)"/></g>
+    <use href="#half"/><use href="#half" transform="translate(160) scale(-1 1)"/>
+    <rect x="66" y="45" width="28" height="33" rx="10" fill="url(#satin)" stroke="#b62462" stroke-width="2"/>
+    <path d="M71 60q0-10 8-10" stroke="#fff7fa" stroke-width="4"/>
+    <path d="M116 27q1 15 13 15-12 1-13 17-2-16-13-17 11 0 13-15Z" fill="#fff"/>
+  </g>
+</svg>

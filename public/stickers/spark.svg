@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="ice" x1=".24" y1="0" x2=".58" y2="1">
+      <stop stop-color="#113376"/><stop offset=".19" stop-color="#619dff"/><stop offset=".36" stop-color="#fff"/>
+      <stop offset=".46" stop-color="#e8f6ff"/><stop offset=".49" stop-color="#74bcff"/><stop offset=".53" stop-color="#1743a6"/>
+      <stop offset=".59" stop-color="#132a70"/><stop offset=".76" stop-color="#6994ff"/><stop offset=".9" stop-color="#e9f6ff"/><stop offset="1" stop-color="#428bfb"/>
+    </linearGradient>
+    <linearGradient id="sky" x2=".16" y2="1">
+      <stop stop-color="#f7fdff"/><stop offset=".37" stop-color="#85a9ec"/><stop offset=".54" stop-color="#2b56ca"/>
+      <stop offset=".57" stop-color="#ddfbff"/><stop offset=".83" stop-color="#d3e9ff"/><stop offset="1" stop-color="#6781ca"/>
+    </linearGradient>
+    <path id="ray" d="M57 17Q60 4 64 17C71 65 73 69 111 76q13 3 0 7C73 89 71 95 64 143q-4 14-7 0C50 96 47 89 11 83q-13-4 0-7C47 69 50 65 57 17Z"/>
+    <g id="star">
+      <use href="#ray" fill="url(#ice)" stroke="#f9fcff" stroke-width="8"/>
+      <use href="#ray" stroke="#2052aa" stroke-width="2"/>
+      <path fill="url(#sky)" d="M61 17q3 52 15 54L61 80 48 69q10-9 13-52Zm0 63 15 10q-10 7-15 53Q59 99 47 89Z"/>
+      <path fill="#f6fcff" d="m61 18 2 60-4 3Zm0 62 47-1-34 5Z"/>
+      <path stroke="#fff" stroke-width="3.5" d="M43 73q6-4 9-10"/>
+    </g>
+  </defs>
+  <use href="#star" transform="translate(3 2) scale(.97)"/>
+  <use href="#star" transform="translate(95 1) scale(.49)"/>
+  <use href="#star" transform="translate(96 86) scale(.43)"/>
+</svg>

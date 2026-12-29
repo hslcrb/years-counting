@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <radialGradient id="leaf" cx=".45" cy=".26" r=".78">
+      <stop stop-color="#d6ff83"/><stop offset=".38" stop-color="#7dea46"/><stop offset=".76" stop-color="#18b469"/>
+      <stop offset="1" stop-color="#02795b"/>
+    </radialGradient>
+    <linearGradient id="lime" x2=".5" y2="1">
+      <stop stop-color="#f6ffb1"/><stop offset=".54" stop-color="#97f255"/><stop offset="1" stop-color="#0da969"/>
+    </linearGradient>
+    <path id="blade" d="M78 76Q47 60 45 38C42 13 62 4 77 20 94-2 117 16 109 41Q103 59 78 76Z"/>
+    <g id="quartet">
+      <use href="#blade"/><use href="#blade" transform="rotate(90 78 76)"/>
+      <use href="#blade" transform="rotate(180 78 76)"/><use href="#blade" transform="rotate(270 78 76)"/>
+    </g>
+  </defs>
+  <g transform="rotate(-11 78 76)">
+    <path d="M79 77q12 52 44 74" stroke="#fff" stroke-width="19"/>
+    <path d="M79 77q12 52 44 74" stroke="#108454" stroke-width="11"/>
+    <path d="M79 77q12 52 44 74" stroke="#88e047" stroke-width="7"/>
+    <use href="#quartet" fill="#fff" stroke="#fff" stroke-width="10"/>
+    <use href="#quartet" fill="url(#leaf)" stroke="#0d8853" stroke-width="2"/>
+    <path d="M78 70Q42 37 66 34q10-2 12 10 14-23 20-5 2 11-20 31ZM84 76q39-30 39-8 0 8-10 8 17 14 2 18-11 1-31-18Zm-6 5q34 35 12 37-7 0-12-10-10 20-17 6-6-10 17-33Zm-6-5Q41 107 34 87q-1-9 9-11-18-11-4-17 10-4 33 17Z" fill="url(#lime)" opacity=".8"/>
+    <path stroke="#fbffdb" stroke-width="5" d="M54 37q-1-13 9-15M25 73q-2-12 12-18M21 86l2 3M120 96q10-3 14-12"/>
+    <circle cx="78" cy="76" r="7" fill="#fec531" stroke="#e3ff7f" stroke-width="2"/>
+    <circle cx="76" cy="74" r="3" fill="#fffada"/>
+    <path d="M96 13q0 17 13 17-12 1-13 17-2-16-13-17 12-1 13-17Z" fill="#fff"/>
+  </g>
+</svg>
