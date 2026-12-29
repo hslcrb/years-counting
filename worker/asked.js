@@ -57,7 +57,7 @@ export async function askedRequest(request, env, ctx) {
     options = { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({id:payload.id,question}) }
   }
   try {
-    const response = await env.ASKED.fetch(new Request(target, { ...options, redirect:'error' }))
+    const response = await env.ASKED.fetch(new Request(target, { ...options, redirect:'manual' }))
     if (!response.ok) {
       if (response.status === 409) return fail(409, '이미 처리된 요청이에요.')
       if (response.status === 400) return fail(400)

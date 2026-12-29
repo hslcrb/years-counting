@@ -308,3 +308,6 @@ footer { flex-direction: column; gap: 10px }
 @media (max-height: 520px) and (max-width: 630px) {
   .under-clock a:not(.source-link) { display: none }
 }
+@media (max-width: 530px) and (max-height: 680px) and (orientation: portrait) {
+  #stage footer { flex-direction: column; gap: 5px }
+}
