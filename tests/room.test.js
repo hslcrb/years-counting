@@ -3,7 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import {
   HOUR, MINUTE, anonymousUser, chatText, consume, createTables, history,
-  isId, newVideo, playback, remove, save, trim,
+  identify, isId, newVideo, playback, remove, save, trim,
 } from '../worker/room.js';
 
 // Run the same parameterized statements against SQLite, without starting a Worker.
@@ -62,7 +62,7 @@ test('text limit counts Unicode code points and permits image-only messages', ()
   }
 });
 
-test('only the same connection or the host can delete, including stored bytes', t => {
+test('only the author or the host can delete, including stored bytes', t => {
   const sql = database(t);
   const a = write(sql, 30, true);
   const b = write(sql, 31, true);
@@ -76,6 +76,26 @@ test('only the same connection or the host can delete, including stored bytes', 
   assert.deepEqual(history(sql, 50), []);
 });
 
+test('the same tab can delete after rejoining without exposing a reusable ID', async t => {
+  const sql = database(t);
+  const key = crypto.randomUUID();
+  const room = crypto.randomUUID();
+  const first = await identify(room, key);
+  assert.ok(isId(first.id));
+  assert.match(first.name, /^[가-힣]{2}\d{4}$/);
+  assert.equal(await identify(room, [key]), null);
+  assert.equal(await identify(room, 'bad'), null);
+  const id = crypto.randomUUID();
+  save(sql, { id, author: first, text: '안녕', at: 10, image: false });
+  assert.equal(JSON.stringify(history(sql, 11)).includes(key), false);
+  for (const self of [await identify(room, first.id), await identify('public', key)]) {
+    assert.equal(remove(sql, id, { self, host: false }), false);
+  }
+  const reconnect = await identify(room, key);
+  assert.deepEqual(reconnect, first);
+  assert.equal(remove(sql, id, { self: reconnect, host: false }), true);
+});
+
 test('expiry excludes stale records before the alarm and removes bytes atomically', t => {
   const sql = database(t);
   const old = write(sql, 20, true);
@@ -86,18 +106,23 @@ test('expiry excludes stale records before the alarm and removes bytes atomicall
   assert.deepEqual(trim(sql, HOUR + 20), []);
 });
 
-test('history keeps at most 80 messages including 12 images, in arrival order', t => {
+test('history keeps the last 80 messages in arrival order, even with tied times', t => {
   const sql = database(t);
-  const messages = Array.from({ length: 96 }, (_, i) => write(sql, 10, i >= 82));
+  const messages = Array.from({ length: 96 }, () => write(sql, 10));
   trim(sql, 10);
-  const records = history(sql, 10);
-  assert.equal(records.length, 78);
-  assert.equal(imageCount(sql), 12);
-  assert.deepEqual(records.slice(-12), messages.slice(-12));
-  assert.deepEqual(records.slice(0, 2), messages.slice(16, 18));
+  assert.deepEqual(history(sql, 10), messages.slice(-80));
 });
 
-test('per-client limits survive a new connection and reset after one minute', t => {
+test('the thirteenth image evicts the oldest image and preserves other messages', t => {
+  const sql = database(t);
+  const first = write(sql, 10);
+  const images = Array.from({ length: 13 }, () => write(sql, 11, true));
+  trim(sql, 11);
+  assert.equal(imageCount(sql), 12);
+  assert.deepEqual(history(sql, 11), [first, ...images.slice(-12)]);
+});
+
+test('per-client limits are independent by action and reset after one minute', t => {
   const sql = database(t);
   for (let i = 0; i < 5; i++) assert.equal(consume(sql, 'a', 'image', 1), true);
   assert.equal(consume(sql, 'a', 'image', MINUTE), false);

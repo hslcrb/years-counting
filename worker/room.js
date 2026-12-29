@@ -21,11 +21,24 @@ export function playback(video, { videoId, playing, position }, now) {
   return { videoId: video.videoId, playing, position, updatedAt: now };
 }
 
-export function anonymousUser() {
-  const id = crypto.randomUUID();
+export function anonymousUser(id = crypto.randomUUID()) {
   const names = ['별빛', '달빛', '노을', '눈꽃', '구름', '햇살', '은하', '소원'];
   const name = names[parseInt(id[0], 16) % names.length];
   return { id, name: name + String(parseInt(id.slice(1, 5), 16) % 10000).padStart(4, '0') };
+}
+
+// A reconnect proves possession of the tab's secret. Only the room-specific
+// pseudonym is attached to the socket and stored as a message author.
+export async function identify(roomId, key) {
+  if (!isId(key)) return null;
+  const input = new TextEncoder().encode(`countdown:author:${roomId}:${key}`);
+  const hash = await crypto.subtle.digest('SHA-256', input);
+  const bytes = new Uint8Array(hash, 0, 16);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+  return anonymousUser([hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16),
+    hex.slice(16, 20), hex.slice(20)].join('-'));
 }
 
 export function chatText(text, hasImage) {

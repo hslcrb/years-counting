@@ -2,7 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { parseAttachment } from './media.js';
 import {
   DAY, HOUR, MINUTE, MAX_FRAME, anonymousUser, chatText, consume, createTables,
-  history, isId, newVideo, playback, remove, save, trim,
+  history, identify, isId, newVideo, playback, remove, save, trim,
 } from './room.js';
 
 const missing = '방을 찾을 수 없거나 만료됐어요.';
@@ -181,23 +181,31 @@ export class CountdownRoom extends DurableObject {
 
   async webSocketMessage(ws, raw) {
     const now = Date.now();
-    const session = ws.deserializeAttachment();
+    const { client } = ws.deserializeAttachment();
     const error = message => send(ws, JSON.stringify({ type: 'error', message }));
     if (typeof raw !== 'string' || raw.length > MAX_FRAME || new TextEncoder().encode(raw).length > MAX_FRAME) {
       return ws.close(1009, '메시지가 너무 커요.');
     }
-    if (!await this.#allow(session.client, 'frame', now)) return error(slowDown);
+    if (!await this.#allow(client, 'frame', now)) return error(slowDown);
+    const session = ws.deserializeAttachment();
     let data;
     try { data = JSON.parse(raw); } catch { return error(invalid); }
     switch (data?.type) {
       case 'ping':
         return send(ws, '{"type":"pong"}');
+      case 'identify': {
+        const self = await identify(this.ctx.id.toString(), data.key);
+        if (!self) return error(invalid);
+        // Authentication and identification may finish in either order.
+        ws.serializeAttachment({ ...ws.deserializeAttachment(), self });
+        return send(ws, JSON.stringify({ type: 'identity', self }));
+      }
       case 'host': {
         const hostHash = this.kv.get('host');
         if (!hostHash || !isId(data.hostKey) || hostHash !== await digest(data.hostKey)) {
           return error('방장 권한을 확인할 수 없어요.');
         }
-        ws.serializeAttachment({ ...session, host: true });
+        ws.serializeAttachment({ ...ws.deserializeAttachment(), host: true });
         return send(ws, '{"type":"host","ok":true}');
       }
       case 'video':
