@@ -62,6 +62,14 @@ for (const [width, height] of [[320,568], [390,844], [844,390], [812,281], [568,
     for (const [left, top, right, bottom] of bounds) {
       expect(Math.min(left, top, width - right, height - bottom)).toBeGreaterThanOrEqual(-1)
     }
+    if (width <= 530 && height >= width) {
+      const launcher = await page.locator('#open-chat').boundingBox()
+      for (const link of await page.locator('.under-clock a:visible').all()) {
+        const box = await link.boundingBox()
+        expect(box.y + box.height).toBeLessThanOrEqual(launcher.y)
+        expect(box.x + box.width).toBeLessThanOrEqual(width)
+      }
+    }
     await expect(page.locator('.card .base').first()).toHaveText(/^\d{3}$/)
     await expect(page.getByRole('button', { name: '마지막 10초 미리보기' })).toBeInViewport()
   })

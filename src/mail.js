@@ -110,6 +110,14 @@ export function mailComposer({ input, warn, refresh, blocked }) {
     hint.textContent = target === 'dev'
       ? '개발자만 받아요. 답변하면 질문과 답이 함께 공개돼요. 개인정보는 빼 주세요.'
       : 'AI 대신 익명의 사람이 읽고 한 명만 답해요. 답은 내 질문함에 도착해요. 개인정보는 빼 주세요.'
+    if (target === 'ai') {
+      const page = document.createElement('a')
+      page.href = '/ai/'
+      page.target = '_blank'
+      page.rel = 'noopener'
+      page.textContent = ' 질문 전용 화면 ↗'
+      hint.append(page)
+    }
     find('#send').setAttribute('aria-label', selected ? tags[target] + '에게 보내기' : '보내기')
     input.value = drafts[target]
     refresh()

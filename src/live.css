@@ -311,3 +311,7 @@ footer { flex-direction: column; gap: 10px }
 @media (max-width: 530px) and (max-height: 680px) and (orientation: portrait) {
   #stage footer { flex-direction: column; gap: 5px }
 }
+/* Reserve the taller bottom row independently from the compact phone header. */
+@media (max-width: 760px) and (max-height: 730px) and (orientation: portrait) {
+  body:not(.designing) #stage { grid-template-rows: .76fr auto 1.24fr }
+}
