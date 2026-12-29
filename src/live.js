@@ -1,3 +1,5 @@
+import gsap from 'gsap'
+import { setupBroadcast } from './broadcast.js'
 import { cameras, createMonitor, videoIdFrom } from './youtube.js'
 import { createChat } from './chat.js'
 import { getState, splitTime } from './clock.js'
@@ -18,6 +20,30 @@ export function setupLive() {
   let identityKey, initial, room, hostKey, host, socket, connected, retry, ping, clock, noteTimer, attempts, lastSeen
   const inviteUrl = () => location.origin + '/?room=' + room
 
+  const compact = matchMedia('(max-width:890px)')
+  const opener = find('#open-chat')
+  const glance = find('#chat-glance')
+  const broadcast = setupBroadcast(find('#broadcast'), id => pick(id))
+  let motion
+  function slide(element) {
+    motion?.progress(1).kill()
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      motion = gsap.fromTo(element, { xPercent: 108 }, {
+        xPercent: 0, duration: .58, ease: 'power4.out', clearProps: 'transform',
+      })
+    }
+  }
+
+  // Project the last visible message, respecting local mutes, removals and reports.
+  function glanceAtChat() {
+    const last = find('#messages').lastElementChild
+    const text = last ? last.querySelector('.content')?.textContent || '사진을 보냈어요' :
+      find('#members').classList.contains('online') ? '첫 인사를 건네 보세요' : find('#members').textContent
+    glance.textContent = last ? last.querySelector('b').textContent + '  ' + text : text
+  }
+  const observer = new MutationObserver(glanceAtChat)
+  for (const id of ['#messages', '#members']) observer.observe(find(id), { childList: true })
+
   function clockTick() {
     const { remaining, phase, year } = getState(Date.now())
     const [days, ...parts] = splitTime(Math.ceil(remaining / 1000) * 1000)
@@ -31,10 +57,14 @@ export function setupLive() {
 
   function toggleChat(show) {
     panel.hidden = !show
-    body.classList.toggle('chatting', show)
-    find('#open-chat').setAttribute('aria-expanded', String(show))
+    body.classList.toggle('chatting', show && !body.classList.contains('designing'))
+    opener.setAttribute('aria-expanded', String(show))
+    opener.hidden = show || room !== 'public'
     find('#toggle-chat').hidden = show
-    if (show) chat.bottom()
+    if (show) {
+      slide(panel)
+      chat.bottom()
+    } else if (!opener.hidden) slide(opener)
   }
 
   function note(message, sticky = false) {
@@ -171,7 +201,10 @@ export function setupLive() {
       if (isRoom(saved)) identityKey = saved
       else sessionStorage.setItem(name, identityKey)
     } catch { /* Keep a session key in memory when storage is disabled. */ }
+    find('#chat-title').textContent = room === 'public' ? '전국민 채팅방' : '초대방 채팅'
+    find('#chat-guide').hidden = room !== 'public'
     if (room !== 'public') {
+      broadcast.pause()
       hostKey = key
       try {
         const name = 'host:' + room
@@ -183,19 +216,19 @@ export function setupLive() {
       body.classList.add('watching')
       find('#sync').hidden = true
     }
-    toggleChat(true)
+    toggleChat(room !== 'public' || !compact.matches)
     clockTick()
     clock = setInterval(clockTick, 250)
     connect()
   }
 
-  function pick() {
+  function pick(videoId) {
     const changing = room && room !== 'public'
-    find('#pick-title').textContent = changing ? '영상 변경' : '함께 보기'
+    find('#pick-title').textContent = changing ? '영상 변경' : '초대방 만들기'
     find('#pick-info').textContent = changing ? '참여자 모두의 화면에 새 영상이 열려요.' : '영상을 고르고 초대 링크로 친구를 불러 보세요.'
     find('#video-form button').textContent = changing ? '변경' : '방 만들기'
     find('#pick-error').textContent = ''
-    url.value = ''
+    url.value = videoId ? 'https://youtu.be/' + videoId : ''
     picker.showModal()
   }
 
@@ -238,11 +271,29 @@ export function setupLive() {
     }
   }
 
-  find('#open-chat').onclick = () => room ? leave() : enter('public')
-  find('#chat-close').onclick = () => room === 'public' ? leave() : toggleChat(false)
+  function closePanel() {
+    toggleChat(false)
+    if (room === 'public') opener.focus({ preventScroll: true })
+    else find('#toggle-chat').focus({ preventScroll: true })
+  }
+  opener.onclick = () => {
+    if (!connected && (!socket || socket.readyState === WebSocket.CLOSED)) {
+      attempts = 0
+      connect()
+    }
+    toggleChat(true)
+    find('#chat-close').focus({ preventScroll: true })
+  }
+  find('#chat-close').onclick = closePanel
   find('#toggle-chat').onclick = () => toggleChat(true)
-  find('#leave').onclick = leave
-  find('#watch').onclick = switcher.onclick = pick
+  compact.addEventListener('change', () => {
+    if (room === 'public') toggleChat(!compact.matches)
+  })
+  find('#leave').onclick = () => {
+    enter('public')
+    window.scrollTo(0, 0)
+  }
+  switcher.onclick = () => pick()
   find('#sync').onclick = monitor.sync
   find('#invite').onclick = async () => {
     try {
@@ -261,12 +312,11 @@ export function setupLive() {
   })
   document.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || body.classList.contains('designing') || document.querySelector('dialog[open]')) return
-    if (room === 'public') leave()
-    else if (room) toggleChat(panel.hidden)
+    if (!panel.hidden && !find('#preview').classList.contains('playing')) closePanel()
   })
   window.addEventListener('pagehide', disconnect)
   window.addEventListener('pageshow', event => { if (event.persisted && room) connect() })
   window.addEventListener('online', () => { if (room && !connected) connect() })
   const id = new URLSearchParams(location.search).get('room')
-  if (isRoom(id)) enter(id)
+  enter(isRoom(id) ? id : 'public')
 }

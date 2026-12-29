@@ -1,4 +1,6 @@
 import { prepareAttachment } from './attachment.js'
+import { setupChatImages } from './chat-images.js'
+import './chat-media.css'
 
 const find = selector => document.querySelector(selector)
 const time = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
@@ -19,9 +21,71 @@ export function createChat(send) {
   const image = find('#draft-image')
   const zoom = find('#zoom')
   const latest = find('#latest')
+  const messages = new Map()
   const muted = new Set()
+  const reported = new Set()
+  const restore = element('button', 'chat-restore quiet')
+  const privacy = element('button', 'chat-privacy quiet')
+  const photos = setupChatImages({ source, reuse, attach, warn })
+  let imagesHidden = false
+  try { imagesHidden = sessionStorage.getItem('chat-hide-images') === '1' } catch { /* Use memory only. */ }
+  restore.hidden = true
+  thread.prepend(restore)
+  privacy.type = 'button'
+  find('#name').after(privacy)
+  const confirm = element('dialog', 'chat-report')
+  confirm.setAttribute('aria-labelledby', 'report-title')
+  const title = element('h2', '', '이 메시지를 신고할까요?')
+  title.id = 'report-title'
+  const cancel = element('button', '', '취소')
+  const submit = element('button', '', '신고하고 숨기기')
+  const actions = element('div', 'report-actions')
+  actions.append(cancel, submit)
+  confirm.append(title, element('p', '',
+    '비방, 위협, 도배가 담긴 글이나 사진을 신고해 주세요. 내 화면에서는 바로 숨기고, 서로 다른 네트워크 3곳에서 신고하면 공개방에서도 삭제해요.'), actions)
+  document.body.append(confirm)
+  cancel.onclick = () => confirm.close()
+  for (const dialog of [zoom, confirm]) {
+    dialog.onkeydown = event => {
+      if (event.key === 'Escape') event.stopPropagation()
+    }
+    dialog.onclick = event => {
+      if (event.target !== dialog) return
+      const r = dialog.getBoundingClientRect()
+      if (event.clientX < r.left || event.clientY < r.top || event.clientX > r.right || event.clientY > r.bottom) dialog.close()
+    }
+  }
+  submit.onclick = () => {
+    const id = confirm.dataset.id
+    confirm.close()
+    if (!send({ type: 'report', id })) warn('채팅 연결 후 다시 신고해 주세요.')
+  }
   let self, room, host, online, preparing, revision = 0
-  let pending, timer
+  let pending, timer, reference
+
+  function source(id) {
+    const message = messages.get(id)
+    if (!message?.image || muted.has(message.author.id) || reported.has(id)) return
+    const mediaId = message.mediaId || id
+    return { id, mediaId, mime: message.mediaType, url: '/api/rooms/' + room + '/media/' + mediaId }
+  }
+
+  function reuse(item) {
+    if (!item || pending) return
+    discard()
+    reference = item.mediaId
+    image.src = item.url
+    draft.hidden = false
+    warn('', true)
+    refresh()
+    input.focus({ preventScroll: true })
+  }
+
+  function checkReference() {
+    if (!reference || [...messages.keys()].some(id => source(id)?.mediaId === reference)) return
+    discard()
+    warn('첨부한 원본이 더 이상 채팅에 남아 있지 않아요.')
+  }
 
   function warn(text, sticky = false) {
     clearTimeout(timer)
@@ -37,12 +101,53 @@ export function createChat(send) {
   }
   thread.onscroll = () => { if (nearEnd()) latest.hidden = true }
   latest.onclick = bottom
-  zoom.onclose = () => zoom.querySelector('img').removeAttribute('src')
-  zoom.onclick = () => zoom.close()
+
+  function updatePrivacy() {
+    privacy.textContent = imagesHidden ? '사진 표시' : '사진 가리기'
+    privacy.title = imagesHidden ? '이 탭에서 채팅 사진과 GIF 다시 보기' : '이 탭에서 채팅 사진과 GIF 숨기기'
+  }
+  updatePrivacy()
+
+  function remember() {
+    restore.hidden = !muted.size
+    restore.textContent = '숨긴 ' + muted.size + '명 다시 보기'
+    try {
+      sessionStorage.setItem('chat-safety:' + room, JSON.stringify({ muted: [...muted], reported: [...reported] }))
+    } catch { /* Retain in memory if storage is unavailable. */ }
+  }
+
+  function readSafety() {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem('chat-safety:' + room))
+      for (const id of saved?.muted || []) muted.add(id)
+      for (const id of saved?.reported || []) if (messages.has(id)) reported.add(id)
+    } catch { /* Ignore corrupted local preferences. */ }
+    remember()
+  }
+
+  function redraw() {
+    feed.replaceChildren()
+    messages.forEach(append)
+    bottom()
+  }
+
+  privacy.onclick = () => {
+    imagesHidden = !imagesHidden
+    if (imagesHidden && reference) discard()
+    try { sessionStorage.setItem('chat-hide-images', imagesHidden ? '1' : '0') } catch { /* Memory only. */ }
+    updatePrivacy()
+    redraw()
+  }
+  restore.onclick = () => {
+    muted.clear()
+    remember()
+    redraw()
+    privacy.focus({ preventScroll: true })
+  }
 
   function append(message) {
     const { author, id, at, text } = message
-    if (muted.has(author.id)) return
+    if (muted.has(author.id) || reported.has(id)) return
     const mine = author.id === self.id
     const pinned = nearEnd() || mine || chat.hidden
     const row = element('div', 'entry' + (mine ? ' mine' : ''))
@@ -56,18 +161,18 @@ export function createChat(send) {
     label.append(element('b', '', author.name + (mine ? ' · 나' : '')), element('span', '', time.format(at)))
     body.append(label)
     if (text) body.append(element('span', 'content', text))
-    if (message.image) {
+    if (message.image && imagesHidden) body.append(element('span', 'unavailable', '사진을 가렸어요'))
+    if (message.image && !imagesHidden) {
       const thumb = element('button', 'thumbnail')
+      thumb.setAttribute('aria-haspopup', 'dialog')
+      thumb.setAttribute('aria-label', author.name + '님의 첨부 이미지 크게 보기')
       const photo = new Image()
       photo.alt = '첨부 이미지'
       photo.loading = 'lazy'
-      photo.src = '/api/rooms/' + room + '/media/' + id
+      photo.src = source(id).url
       photo.onerror = () => thumb.replaceWith(element('span', 'unavailable', '이미지를 불러올 수 없어요'))
       thumb.append(photo)
-      thumb.onclick = () => {
-        zoom.querySelector('img').src = photo.src
-        zoom.showModal()
-      }
+      photos.bind(thumb, photo, id)
       body.append(thumb)
     }
     const remove = element('button', 'delete quiet', '삭제')
@@ -78,13 +183,26 @@ export function createChat(send) {
       const mute = element('button', 'mute quiet', '숨김')
       mute.title = author.name + '님의 메시지를 이 화면에서 숨기기'
       mute.onclick = () => {
+        if (muted.size >= 80) muted.delete(muted.values().next().value)
         muted.add(author.id)
+        remember()
         for (const entry of [...feed.children]) {
           if (entry.dataset.author === author.id) entry.remove()
         }
+        checkReference()
         warn(author.name + '님의 메시지를 숨겼어요')
       }
       label.append(mute)
+      if (room === 'public') {
+        const report = element('button', 'report quiet', '신고')
+        report.setAttribute('aria-haspopup', 'dialog')
+        report.setAttribute('aria-label', author.name + '님의 메시지 신고')
+        report.onclick = () => {
+          confirm.dataset.id = id
+          confirm.showModal()
+        }
+        label.append(report)
+      }
     }
     row.append(avatar, body)
     feed.append(row)
@@ -102,6 +220,7 @@ export function createChat(send) {
   }
   function discard() {
     revision++
+    reference = null
     preparing = false
     image.removeAttribute('src')
     draft.hidden = true
@@ -112,6 +231,11 @@ export function createChat(send) {
     pending = null
     input.value = ''
     muted.clear()
+    reported.clear()
+    messages.clear()
+    photos.reset()
+    restore.hidden = true
+    if (confirm.open) confirm.close()
     feed.replaceChildren()
     latest.hidden = true
     find('#name').textContent = ''
@@ -119,13 +243,18 @@ export function createChat(send) {
     warn('', true)
     if (zoom.open) zoom.close()
   }
-  async function attach(file) {
+  async function attach(file, pasted = false) {
     if (!file || pending) return
     discard()
     const ticket = ++revision
     preparing = true
     refresh()
     try {
+      if (pasted) {
+        const match = await photos.match(file)
+        if (ticket !== revision) return
+        if (match) return reuse(match)
+      }
       const data = await prepareAttachment(file)
       if (ticket !== revision) return
       image.src = data
@@ -146,16 +275,6 @@ export function createChat(send) {
     event.target.value = ''
   }
   find('#draft button').onclick = discard
-  input.onpaste = event => {
-    if (!event.clipboardData.files.length) return
-    event.preventDefault()
-    attach(event.clipboardData.files[0])
-  }
-  chat.ondragover = event => event.preventDefault()
-  chat.ondrop = event => {
-    event.preventDefault()
-    attach(event.dataTransfer.files[0])
-  }
   input.oninput = refresh
   input.onkeydown = event => {
     if (event.isComposing && event.key === 'Enter') event.preventDefault()
@@ -164,7 +283,8 @@ export function createChat(send) {
     event.preventDefault()
     if (find('#send').disabled) return
     const message = { type: 'chat', text: input.value.trim() }
-    if (!draft.hidden) message.image = image.src
+    if (reference) message.mediaId = reference
+    else if (!draft.hidden) message.image = image.src
     if (send(message)) {
       pending = message
       refresh()
@@ -187,9 +307,14 @@ export function createChat(send) {
       host = false
       warn('', true)
       find('#name').textContent = self.name + (room === 'public' ? ' · 공개 채팅' : ' · 초대방')
-      feed.replaceChildren()
-      data.messages.forEach(append)
-      bottom()
+      messages.clear()
+      data.messages.forEach(message => messages.set(message.id, message))
+      for (const id of reported) if (!messages.has(id)) reported.delete(id)
+      if (zoom.open && !messages.has(zoom.dataset.id)) zoom.close()
+      if (confirm.open && !messages.has(confirm.dataset.id)) confirm.close()
+      readSafety()
+      checkReference()
+      redraw()
     },
     authorize() {
       host = true
@@ -197,9 +322,19 @@ export function createChat(send) {
       feed.querySelectorAll('.delete').forEach(button => { button.hidden = false })
     },
     receive(data) {
-      if (data.type === 'delete') {
-        if (zoom.open && zoom.querySelector('img').src.endsWith('/' + data.id)) zoom.close()
+      if (data.type === 'delete' || data.type === 'reported') {
+        if (zoom.open && zoom.dataset.id === data.id) zoom.close()
+        if (confirm.open && confirm.dataset.id === data.id) confirm.close()
+        if (data.type === 'reported') {
+          if (messages.has(data.id)) reported.add(data.id)
+          remember()
+          warn('메시지를 신고하고 이 화면에서 숨겼어요.')
+        } else {
+          messages.delete(data.id)
+          if (reported.delete(data.id)) remember()
+        }
         document.getElementById('msg-' + data.id)?.remove()
+        checkReference()
       }
       if (data.type === 'error') {
         pending = null
@@ -212,6 +347,7 @@ export function createChat(send) {
           input.value = ''
           discard()
         }
+        messages.set(data.message.id, data.message)
         append(data.message)
       }
     },

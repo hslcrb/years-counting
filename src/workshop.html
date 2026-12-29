@@ -1,0 +1,55 @@
+<dialog id="workshop" aria-labelledby="workshop-title">
+  <div class="work-top">
+    <h2 id="workshop-title">창작마당</h2>
+    <button class="work-primary" id="publish-current">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v10m-4-6 4-4 4 4M3 12v3q0 2 2 2h10q2 0 2-2v-3"/></svg>
+      내 화면 올리기
+    </button>
+    <button id="work-close" aria-label="창작마당 닫기" autofocus>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <div id="work-body">
+    <section id="work-list">
+      <div class="work-tabs" role="group" aria-label="프리셋 목록">
+        <button data-shelf="featured">추천 프리셋</button>
+        <button data-shelf="public">최신 작품</button>
+        <button data-shelf="mine">내 작품</button>
+      </div>
+      <div id="work-grid"></div>
+      <p id="work-empty"></p>
+    </section>
+    <section id="work-detail" hidden>
+      <button id="work-back">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 4-6 6 6 6"/></svg>목록으로
+      </button>
+      <div class="work-layout">
+        <div class="work-sample">
+          <div id="work-art"></div>
+          <dl id="preset-copy"></dl>
+        </div>
+        <div id="work-info" hidden>
+          <span class="work-tag"></span>
+          <h3></h3>
+          <p id="work-description"></p>
+          <button id="apply-preset" class="work-primary">내 시계에 적용</button>
+          <div id="work-share">
+            <input aria-label="작품 고유 주소" readonly>
+            <button id="copy-preset">링크 복사</button>
+          </div>
+          <button id="report-preset" class="work-minor">작품 신고</button>
+          <button id="remove-preset" class="work-minor">공개한 작품 삭제</button>
+        </div>
+        <form id="work-publish" hidden>
+          <label for="preset-name">작품 이름</label>
+          <input id="preset-name" required maxlength="80" autocomplete="off">
+          <p id="work-includes"></p>
+          <p>누구나 보고 내려받을 수 있어요. 개인정보와 재배포 권한이 없는 사진·글꼴은 빼 주세요.</p>
+          <p>삭제 키는 이 브라우저에만 저장돼요. 사이트 데이터를 지우면 삭제 권한도 사라져요.</p>
+          <button class="work-primary" id="submit-preset">창작마당에 공개하기</button>
+        </form>
+      </div>
+    </section>
+    <div id="work-status" role="status"></div>
+  </div>
+</dialog>

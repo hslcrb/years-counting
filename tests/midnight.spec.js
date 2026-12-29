@@ -53,7 +53,7 @@ for (const [width, height] of [[320,568], [390,844], [844,390], [812,281], [568,
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await visit(page, '2026-03-11T05:06:27.112Z')
     await page.evaluate(() => document.fonts.ready)
-    const bounds = await page.locator('.card, .unit, h1, button:visible, footer').evaluateAll(els =>
+    const bounds = await page.locator('.card, .unit, h1, #stage button:visible, footer').evaluateAll(els =>
       els.map(el => {
         const r = el.getBoundingClientRect()
         return [r.left, r.top, r.right, r.bottom]

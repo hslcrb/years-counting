@@ -1,0 +1,114 @@
+body:has(#workshop[open]) { overflow: hidden }
+#workshop {
+  width: min(960px,95vw); max-height: min(920px,94dvh); padding: 0; overflow: hidden;
+  background: #0d111f; letter-spacing: -.035em; box-shadow: 0 30px 130px #000b;
+  --gutter: clamp(15px,3vw,36px); --border: #c2d0fb22; --soft: #abb7d3;
+}
+#workshop[open] { display: flex; flex-direction: column }
+#workshop button { font-size: 14px; font-weight: 650; letter-spacing: -.03em; gap: 6px; backdrop-filter: none }
+#workshop button svg { width: 18px; height: 18px }
+.work-top, .work-tabs, #work-share { display: flex; align-items: center; gap: 10px }
+.work-top {
+  padding: 22px var(--gutter); border-bottom: 1px solid var(--border);
+  background: linear-gradient(104deg,#27335966,transparent 78%);
+}
+#workshop h2 { margin: 0 auto 0 0; font-size: clamp(23px,3.3vw,32px); font-weight: 780; letter-spacing: -.065em }
+#workshop .work-primary { padding: 0 18px; height: 44px; border: 1px solid #8aa9ff5e; background: linear-gradient(#467dff,#2259f1); color: #fff }
+#workshop .work-primary:hover { filter: brightness(1.14) }
+#work-close { width: 40px; height: 40px; background: transparent; flex-shrink: 0 }
+#work-body { padding: 0 var(--gutter) 28px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin }
+.work-tabs { gap: 22px; margin: 20px 0 }
+#workshop :is(.work-tabs button, #work-back, .work-minor) {
+  background: none; border: 0; color: var(--soft); height: 38px; border-radius: 0;
+}
+#workshop .work-tabs button { font-size: 16px; font-weight: 580; border-bottom: 2px solid transparent }
+#workshop .work-tabs button[aria-pressed=true] { border-bottom-color: #7da8ff; color: white; font-weight: 730 }
+#workshop .work-tabs button:hover, #workshop #work-back:hover { color: white }
+#work-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 24px 18px }
+#work-grid button {
+  display: grid; grid-template-columns: minmax(0,1fr) auto; background: none;
+  border-radius: 16px; border: 0; text-align: left; padding-bottom: 4px;
+}
+#work-grid button:hover .postcard { outline: 2px solid #8da9ff; outline-offset: 2px; translate: 0 -3px }
+#work-grid strong { font-size: 16px; margin: 6px 0 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+#work-grid small { margin-top: 6px; font-weight: 500; color: var(--soft) }
+#work-empty:empty { display: none }
+#work-empty { padding: 65px 0; font-size: 16px; color: var(--soft); text-align: center; word-break: keep-all }
+.postcard {
+  container-type: inline-size; grid-column: 1 / -1; width: 100%; aspect-ratio: 1.62;
+  display: flex; flex-direction: column; justify-content: center; align-items: center; isolation: isolate;
+  position: relative; overflow: hidden; border-radius: 16px; color: var(--p-text); transition: translate .22s;
+  background: radial-gradient(ellipse at center, color-mix(in srgb,var(--p-accent) 28%,var(--p-sky)), var(--p-sky) 72%);
+  box-shadow: inset 0 0 0 1px #8a9aff23;
+}
+.postcard::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; opacity: .19;
+  background: radial-gradient(currentColor .48px,transparent 1px) 0 0 / 17px 17px;
+}
+.postcard > img { position: absolute; pointer-events: none }
+.postcard .post-bg { inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; opacity: .78 }
+.postcard b { display: flex; align-items: center; justify-content: center; height: 16cqw; width: 70%;
+  font-size: 12cqw; text-align: center; margin-bottom: 4cqw; letter-spacing: -.045em; font-weight: 820 }
+.postcard b.long { font-size: 6.6cqw; line-height: 1.08; word-break: keep-all; overflow-wrap: anywhere; overflow: hidden;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; align-content: center; text-wrap: balance }
+.postcard[data-font=rounded] { font-family: Jua, 'Pretendard Variable',sans-serif }
+.postcard[data-font=serif] { font-family: 'Gowun Batang',serif }
+.postcard[data-font=mono] { font-family: monospace }
+.postcard b img { height: 100%; max-width: 100%; object-fit: contain }
+.postcard b img:not(:only-child) { rotate: -7deg }
+.postcard b img:nth-child(2n) { rotate: 6deg }
+.post-row { display: grid; width: 88%; grid-template-columns: repeat(4,1fr) 1.22fr; gap: 2cqw }
+.post-row i {
+  background: linear-gradient(transparent 49%,#0006 49%,#0006 51%,transparent 51%), var(--p-card);
+  height: 17.5cqw; border-radius: 2cqw; line-height: 17.5cqw; font-size: 9.6cqw; font-weight: 760;
+  display: block; text-align: center; font-style: normal; box-shadow: inset 0 1px #ffffff2a, 0 1.2cqw 3cqw #0002;
+}
+.post-row i:last-child { font-size: 8.3cqw; background-color: var(--p-accent) }
+#workshop #work-back { margin: 10px 0; gap: 0 }
+.work-layout { display: grid; grid-template-columns: minmax(0,1.45fr) minmax(270px,1fr); align-items: center; gap: var(--gutter) }
+.work-tag { font-size: 13px; color: #9bb8ff; font-weight: 640 }
+#workshop h3 { font-size: 26px; margin: 8px 0; overflow-wrap: anywhere; letter-spacing: -.055em }
+#workshop p { line-height: 1.57; font-size: 14px; color: var(--soft); word-break: keep-all }
+#workshop input {
+  width: 100%; min-width: 0; height: 43px; padding: 0 12px; border-radius: 11px;
+  border: 1px solid #8195be59; background: #060b17; color: white; font: inherit;
+}
+#workshop input:focus { outline: 2px solid #87acff }
+#work-publish label { display: block; font-size: 18px; font-weight: 710; margin-bottom: 10px }
+#workshop #work-includes { color: #c4d5ff; font-weight: 590 }
+#workshop :is(#apply-preset,#submit-preset) { width: 100%; font-size: 16px; border-radius: 12px; height: 46px }
+#work-share { gap: 7px; margin-top: 12px }
+#work-share input { color: var(--soft); font-size: 13px }
+#work-share button { height: 42px; border-radius: 12px; white-space: nowrap; padding: 0 11px }
+#workshop button.work-minor { font-size: 13px; color: #efb6bd; margin-top: 6px }
+#work-status:not(:empty) { margin-top: 16px; font-size: 14px; color: #acc8ff; line-height: 1.5 }
+#work-status.warning:not(:empty) { color: #ffb5be }
+#workshop[aria-busy=true] { cursor: progress }
+#look-editor .work-tools { display: flex; gap: 7px; margin-top: 14px }
+#look-editor .work-tools button { flex: 1; padding: 0 3px }
+@media (max-width:720px) {
+  #work-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px 11px }
+  #work-grid strong { font-size: 14px }
+  #work-grid small { display: none }
+  .work-top { padding-block: 14px; gap: 7px }
+  #workshop #publish-current { gap: 4px; font-size: 13px; padding: 0 11px; height: 38px }
+  #workshop #work-close { height: 35px; width: 35px }
+  #workshop .work-tabs button { font-size: 14px }
+  .work-tabs { margin: 10px 0 15px; gap: 16px }
+  .postcard { border-radius: 11px }
+  .work-layout { grid-template-columns: minmax(0,1fr) }
+  #work-art { margin-inline: auto; width: min(100%,390px) }
+  #work-body { padding-bottom: 16px }
+  #workshop h3 { font-size: 21px; margin: 6px 0 }
+  #workshop p { margin: 9px 0 12px; font-size: 13px }
+  #workshop #work-back { margin: 4px 0 }
+}
+@media (max-width:350px) {
+  #workshop #publish-current svg { display: none }
+  #workshop h2 { font-size: 20px }
+}
+@media (prefers-reduced-motion:reduce) { .postcard { transition: none } }
+#preset-copy { display: grid; grid-template-columns: max-content minmax(0,1fr); gap: 4px 14px;
+  margin: 14px 0 0; color: #d9e6ff; font-size: 13px; line-height: 1.5; letter-spacing: -.02em }
+#preset-copy dt { color: var(--soft) }
+#preset-copy dd { overflow-wrap: anywhere; margin: 0 }

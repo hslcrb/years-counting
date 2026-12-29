@@ -1,8 +1,12 @@
+import { network } from './network.js';
 import { DurableObject } from 'cloudflare:workers';
+import { galleryRequest } from './gallery.js';
+export { PresetGallery } from './gallery.js';
 import { parseAttachment } from './media.js';
+import { compact, isAbusive } from './moderation.js';
 import {
   DAY, HOUR, MINUTE, MAX_FRAME, anonymousUser, chatText, consume, createTables,
-  history, identify, isId, newVideo, playback, remove, save, trim,
+  history, identify, isId, loadMedia, newVideo, pace, playback, remove, report, resolveMedia, save, trim,
 } from './room.js';
 
 const missing = '방을 찾을 수 없거나 만료됐어요.';
@@ -47,6 +51,7 @@ export default {
   async fetch(request, env, ctx) {
     const { origin, pathname } = new URL(request.url);
     if (!pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+    if (pathname === '/api/presets' || pathname.startsWith('/api/presets/')) return galleryRequest(request, ctx);
 
     const match = /^\/api\/rooms\/([^/]+)\/(socket|media\/([^/]+))$/.exec(pathname);
     const [, room, action, mediaId] = match ?? [];
@@ -57,7 +62,7 @@ export default {
     if (request.method !== (creating ? 'POST' : 'GET')) return fail(405, invalid);
     if (!mediaId && request.headers.get('Origin') !== origin.replace(/^ws/, 'http')) return fail(403, invalid);
 
-    const client = await digest(request.headers.get('CF-Connecting-IP') ?? 'local');
+    const client = await digest(network(request));
     const rooms = ctx.exports.CountdownRoom;
     if (creating) return createRoom(request, rooms, client);
     const stub = rooms.getByName(room);
@@ -65,6 +70,9 @@ export default {
       if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return fail(426, invalid);
       const upgrade = new Request(request);
       upgrade.headers.set('X-Room-Client', client);
+      // Trust only Cloudflare's signal, when available. Never forward a caller's claim.
+      const bot = request.cf?.botManagement;
+      upgrade.headers.set('X-Room-Automated', bot?.verifiedBot || bot?.score === 1 ? '1' : '0');
       const response = await stub.fetch(upgrade);
       if (response.status !== 404 && response.status !== 429) return response;
       // Browsers hide handshake failures. Give the client a usable close code and reason.
@@ -92,6 +100,9 @@ export class CountdownRoom extends DurableObject {
     this.storage = ctx.storage;
     this.kv = ctx.storage.kv;
     this.sql = ctx.storage.sql;
+    // A room may wake with pre-upgrade sockets. Creation counters and unknown
+    // invitations must stay table-free.
+    if (this.kv.get('expires') !== undefined) createTables(this.sql);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"type":"ping"}', '{"type":"pong"}'));
   }
 
@@ -140,8 +151,7 @@ export class CountdownRoom extends DurableObject {
     const now = Date.now();
     if (!this.#available(now)) return fail(404, missing);
     if (!await this.#allow(client, 'media', now)) return fail(429, slowDown);
-    const [file] = this.sql.exec(`SELECT mime, bytes FROM media JOIN messages USING (id)
-      WHERE id = ? AND sent > ?`, id, now - HOUR).toArray();
+    const file = loadMedia(this.sql, id, now);
     if (!file) return fail(404, '이미지가 없거나 만료됐어요.');
     return new Response(file.bytes, {
       headers: { ...headers, 'Content-Type': file.mime, 'Content-Security-Policy': "default-src 'none'; sandbox" },
@@ -157,15 +167,17 @@ export class CountdownRoom extends DurableObject {
     }
     if (!this.#available(now)) return fail(404, missing);
     const client = request.headers.get('X-Room-Client');
-    if (!await this.#allow(client, 'join', now)) return fail(429, slowDown);
+    const everyone = this.kv.get('expires') === null;
+    if (!await this.#allow(client, everyone ? 'publicJoin' : 'join', now)) return fail(429, slowDown);
     const peers = this.#peers();
-    if (peers.length >= 100 || this.ctx.getWebSockets(client).length >= 10) {
+    if (peers.length >= (everyone ? 512 : 100) || this.ctx.getWebSockets(client).length >= 10) {
       return fail(429, '접속 인원이 가득 찼어요. 잠시 후 다시 시도해 주세요.');
     }
     const [browser, server] = Object.values(new WebSocketPair());
     const self = anonymousUser();
     this.ctx.acceptWebSocket(server, [client]);
-    server.serializeAttachment({ self, client, host: false });
+    const automated = request.headers.get('X-Room-Automated') === '1';
+    server.serializeAttachment({ self, client, host: false, automated });
     const count = peers.length + 1;
     send(server, JSON.stringify({
       type: 'hello', self, count, messages: history(this.sql, now),
@@ -186,10 +198,14 @@ export class CountdownRoom extends DurableObject {
     if (typeof raw !== 'string' || raw.length > MAX_FRAME || new TextEncoder().encode(raw).length > MAX_FRAME) {
       return ws.close(1009, '메시지가 너무 커요.');
     }
-    if (!await this.#allow(client, 'frame', now)) return error(slowDown);
+    if (!await this.#allow(client, 'frame', now)) return ws.close(4029, slowDown);
     const session = ws.deserializeAttachment();
     let data;
     try { data = JSON.parse(raw); } catch { return error(invalid); }
+    const everyone = this.kv.get('expires') === null;
+    if (everyone && session.automated && ['chat', 'report'].includes(data?.type)) {
+      return error('자동화된 연결에서는 공개 채팅에 글을 쓰거나 신고할 수 없어요.');
+    }
     switch (data?.type) {
       case 'ping':
         return send(ws, '{"type":"pong"}');
@@ -217,21 +233,57 @@ export class CountdownRoom extends DurableObject {
         this.kv.put('video', video);
         return this.#broadcast({ type: 'video', video, serverTime: now });
       }
+      case 'report': {
+        if (!everyone || !isId(data.id)) return error(invalid);
+        if (!consume(this.sql, client, 'report', now)) return error(slowDown);
+        const voter = await digest('report:' + data.id + ':' + client);
+        const result = this.storage.transactionSync(() => report(this.sql, data.id, session.self.id, voter, now));
+        if (result === 'missing') return error('이미 사라졌거나 신고할 수 없는 메시지예요.');
+        send(ws, JSON.stringify({ type: 'reported', id: data.id }));
+        if (result === 'removed') this.#broadcast({ type: 'delete', id: data.id });
+        return;
+      }
       case 'delete':
         if (!remove(this.sql, data.id, session)) return error('삭제할 수 없는 메시지예요.');
         return this.#broadcast({ type: 'delete', id: data.id });
       case 'chat': {
-        const image = data.image != null;
+        const reuse = data.mediaId != null;
+        if (reuse && (!isId(data.mediaId) || data.image != null)) return error(invalid);
+        const image = reuse || data.image != null;
         const text = chatText(data.text, image);
         if (text === null) return error('메시지는 300자까지 보낼 수 있어요.');
         if (!consume(this.sql, session.client, 'chat', now) ||
             (image && !consume(this.sql, session.client, 'image', now))) return error(slowDown);
+        if (isAbusive(text)) return error('다른 사람을 비하하거나 위협하는 표현을 고쳐 주세요.');
         let attachment;
-        if (image) {
+        if (image && !reuse) {
           try { attachment = parseAttachment(data.image); } catch (cause) { return error(cause.message); }
+          const bytes = await crypto.subtle.digest('SHA-256', attachment.bytes);
+          attachment.fingerprint = btoa(String.fromCharCode(...new Uint8Array(bytes)));
         }
-        const message = { id: crypto.randomUUID(), author: session.self, text, at: now, image };
-        this.storage.transactionSync(() => save(this.sql, message, attachment));
+        const normalized = compact(text);
+        if (everyone && !normalized && !image) return error('보이는 글자를 입력해 주세요.');
+        const textHash = everyone && normalized ? await digest(client + ':' + normalized) : null;
+        // No awaits from lookup to commit. A concurrent trim/delete cannot leave an orphan.
+        const at = Date.now();
+        const existing = image && resolveMedia(this.sql, data.mediaId, attachment?.fingerprint, at);
+        if (reuse && !existing) return error('다시 보낼 사진이 만료되거나 삭제됐어요.');
+        const id = crypto.randomUUID();
+        const message = { id, author: session.self, text, at, image };
+        if (image) {
+          message.mediaId = existing?.id ?? id;
+          message.mediaType = existing?.mime ?? attachment.mime;
+        }
+        if (everyone) {
+          const fingerprint = existing?.fingerprint ?? attachment?.fingerprint ?? existing?.id;
+          // An intentional new caption can quote a photo. Empty or identical repeats
+          // still hit the spam guard and all references spend the normal image quota.
+          const signature = image ? fingerprint + ':' + (textHash ?? '') : null;
+          const status = pace(this.sql, client, at, textHash, signature);
+          if (status === 'repeat') return error('같은 글이나 이미지를 연달아 보낼 수 없어요.');
+          if (status === 'fast') return error('메시지를 너무 빨리 보내고 있어요. 잠시 후 다시 보내 주세요.');
+        }
+        this.storage.transactionSync(() => save(this.sql, message, existing ? null : attachment));
         this.#trim(now);
         return this.#broadcast({ type: 'chat', message });
       }

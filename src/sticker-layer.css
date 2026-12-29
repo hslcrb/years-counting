@@ -76,3 +76,6 @@
   #sticker-layer.editing .decal[aria-pressed=false]:hover { outline: 1px dashed #fffd; outline-offset: 3px }
   #sticker-layer .decal-controls button:hover::before { background: #edf2ff }
 }
+
+/* The decoration travels with the first screen when the broadcast scrolls into view. */
+body:not(.designing) #sticker-layer { position: absolute; bottom: auto; height: var(--stage-height,100svh) }

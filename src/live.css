@@ -9,16 +9,15 @@
   height: clamp(48px,6.2vh,66px);
 }
 .launch button svg { width: 1.3em; height: 1.3em }
-#open-chat[aria-expanded=true] { border-color: #87a8ff }
-#watch, #invite, #send, #video-form button {
+#open-workshop, #invite, #send, #video-form button {
   background: linear-gradient(#467fff,#1c54eb); border: 1px solid #80abff66;
   box-shadow: inset 0 1px #b4cfff52, 0 4px 25px #114fe32e; color: white;
 }
-:is(#watch,#invite,#send,#video-form button):hover { filter: brightness(1.13) }
+:is(#open-workshop,#invite,#send,#video-form button):hover { filter: brightness(1.13) }
 button:disabled { opacity: .5; cursor: default }
 .quiet, .thumbnail { border: 0; background: none; backdrop-filter: none }
 button.quiet:hover { color: #fff; background-color: #ffffff0c }
-body:not([data-phase=countdown]) .launch :is(#watch,#open-chat),
+body:not([data-phase=countdown]) .launch :is(#open-workshop,#open-chat),
 body[data-phase=celebrate] .launch:has(#preview[hidden]) { display: none }
 body[data-phase=final] .launch { margin-top: 4vh }
 body[data-phase=final] .launch #preview { margin: 0 }
@@ -36,12 +35,14 @@ body[data-phase=final] .launch #preview { margin: 0 }
   .launch button, .launch #preview { height: 32px }
 }
 :root { --rail: clamp(345px, 26vw, 455px); --rule: 1px solid #d6e4ff1f; --muted: #a6b1cc }
+@media (min-width:891px) {
 body.chatting:not(.watching) {
   padding-right: var(--rail);
   --clock-width: min(calc(94vw - var(--rail)), 162vh, 1980px);
   --height: min(calc(var(--clock-width) * .193),28vh);
   --gap: min(calc(var(--clock-width) * .032),5vh);
   --year: min(calc(var(--clock-width) * .162),17vh);
+}
 }
 #chat, #theater {
   position: fixed; inset: 0 0 0 auto; z-index: 3; width: var(--rail);
@@ -156,7 +157,7 @@ dialog form[method=dialog] { position: absolute; right: 14px; top: 14px }
 #zoom img { display: block; max-width: 94vw; max-height: 90dvh; object-fit: contain }
 #zoom button { width: 42px; height: 42px; background: #090d18cd; font-size: 27px }
 @media (prefers-reduced-motion:no-preference) {
-  dialog[open], #chat:not([hidden]) { animation: appear .24s ease-out }
+  dialog[open] { animation: appear .24s ease-out }
   @keyframes appear { from { opacity: 0; transform: translateY(9px) } }
 }
 @media (max-width:1050px) {
@@ -221,4 +222,75 @@ dialog form[method=dialog] { position: absolute; right: 14px; top: 14px }
   .launch { margin-top: 2.4vh; gap: 5px 9px }
   .launch button { height: 40px }
   footer { padding: 7px 0 max(1.8vh,env(safe-area-inset-bottom)) }
+}
+
+/* Two pages share one public conversation. Keep the invitation theater isolated. */
+body { overflow-x: clip }
+.watching #broadcast, .designing #broadcast, .designing #open-chat { display: none }
+#stage { overflow: clip }
+.date-line, .below { display: inline-flex; gap: .56em; align-items: center; white-space: nowrap }
+footer { flex-direction: column; gap: 10px }
+.below { font-size: 12px; font-weight: 650; letter-spacing: -.02em }
+.below svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7 }
+.chat-mark { width: 94px; position: relative; margin-bottom: 8px; filter: drop-shadow(0 4px 22px #2a56f749) }
+.chat-mark svg { display: block; width: 100%; rotate: -9deg }
+.welcome .chat-mark img { position: absolute; width: 31px; left: -7px; top: 0; rotate: -10deg }
+.welcome { text-align: center; padding: 0 14px; word-break: keep-all }
+.welcome strong { font-size: 18px; letter-spacing: -.04em }
+.welcome span { font-size: 13px; line-height: 1.5 }
+#chat-guide { margin: 14px 16px 0; padding: 11px 14px; font-size: 13px; line-height: 1.65; word-break: keep-all;
+  color: #c1ceec; border-radius: 12px; background: #769bfc10; border: 1px solid #99baff18; letter-spacing: -.018em }
+#open-chat {
+  position: fixed; right: max(20px,env(safe-area-inset-right)); bottom: max(20px,env(safe-area-inset-bottom));
+  z-index: 3; padding: 0 16px; gap: 9px; height: 48px; background: #10182ded;
+  box-shadow: 0 6px 22px #0002; color: #f0f5ff; font-size: 14px; letter-spacing: -.02em;
+}
+#open-chat strong { white-space: nowrap }
+#open-chat svg { flex: none; width: 19px }
+#open-chat svg:first-child { color: #95b3ff }
+#open-chat svg:last-child { width: 14px }
+#chat-glance { display: none }
+@media (max-width:890px) {
+  body:not(.watching) #chat { width: min(100vw,440px); box-shadow: -15px 0 52px #01040b91 }
+  #open-chat {
+    left: 50%; right: auto; translate: -50% 0; padding: 0 15px;
+    width: min(460px,94vw); bottom: max(10px,env(safe-area-inset-bottom)); height: 45px;
+    font-size: 13px; background: #131c32f5;
+  }
+  #chat-glance { display: block; text-align: left; flex: 1; min-width: 0; font-size: 13px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #bdc9e0 }
+  body:not(.designing) footer { padding-bottom: calc(max(10px,env(safe-area-inset-bottom)) + 62px); gap: 5px }
+  #broadcast { padding-bottom: max(78px, calc(env(safe-area-inset-bottom) + 60px)) }
+  .below { font-size: 11px }
+  .launch { max-width: 100%; gap: 6px }
+  .launch button, .launch #preview:not(.playing) { order: 0; height: 40px; font-size: 13px; padding: 0 12px }
+}
+@media (max-height:720px) {
+  #chat-guide { margin: 8px 10px 0; font-size: 12px; padding: 6px 10px }
+  .chat-mark { width: 58px }
+  .welcome .chat-mark img { width: 21px }
+  footer { gap: 3px }
+}
+@media (max-width:890px) and (max-height:680px) {
+  footer { flex-direction: row; gap: 9px }
+  .below { font-size: 10px; gap: 1px }
+  .date-line { font-size: 10px; gap: .35em }
+  .launch button, .launch #preview:not(.playing) { height: 35px; font-size: 12px; padding: 0 9px }
+}
+@media (max-height:580px) and (orientation:landscape) {
+  #open-chat { width: auto; right: 10px; left: auto; bottom: 8px; translate: 0 0; height: 32px; padding: 0 10px }
+  #chat-glance, #open-chat svg:last-child, #chat-guide, .chat-mark { display: none }
+  body:not(.designing) footer { padding-bottom: 8px }
+  .screen-top button { text-align: center }
+}
+@media (max-height:340px) {
+  .below { display: none }
+  .launch button, .launch #preview:not(.playing) { height: 28px }
+}
+@media (max-width:760px) and (max-height:650px) and (orientation:portrait) {
+  body:not(.designing) #stage { --year: 10svh; --height: 12.5svh }
+  #stage main { padding-top: 1.5svh }
+  #stage h1 { margin-bottom: 4svh }
+  body:not(.designing) .column:nth-child(n+4) { --height: 16svh }
+  .unit { margin-top: 9px }
 }

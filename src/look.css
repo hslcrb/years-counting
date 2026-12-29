@@ -60,11 +60,11 @@
 }
 .painted :is(.unit,footer,.fraction) { color: color-mix(in srgb,var(--ink-text) 79%,var(--ink-sky)) }
 .painted .beacon { background: var(--ink-accent); box-shadow: 0 0 10px var(--ink-accent) }
-.painted :is(.launch,.actions) button:not(#watch,#customize) {
+.painted :is(.launch,.actions) button:not(#open-workshop,#customize) {
   color: var(--contrast); background: color-mix(in srgb,var(--ink-sky) 75%,transparent);
   border-color: color-mix(in srgb,var(--contrast) 32%,transparent);
 }
-.painted #watch { background: var(--ink-accent); color: var(--accent-ink); border-color: #ffffff38; box-shadow: none }
+.painted #open-workshop { background: var(--ink-accent); color: var(--accent-ink); border-color: #ffffff38; box-shadow: none }
 #notice { z-index: 4 }
 .watching #sticker-layer { display: none }
 @media (min-width:891px) {

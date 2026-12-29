@@ -1,3 +1,4 @@
+import { setupWorkshop } from './workshop.js'
 import gsap from 'gsap'
 import markup from './look-editor.html?raw'
 import { defaultLook, MAX_FILE_BYTES, parseLook, readAsset, validateLook } from './look-format.js'
@@ -71,7 +72,10 @@ function framePreview(panel, stage) {
     layer.style.width = area.width + 'px'
     layer.style.height = area.height + 'px'
   }
-  const observer = new ResizeObserver(fit)
+  const observer = new ResizeObserver(() => {
+    document.body.style.setProperty('--stage-height', stage.offsetHeight + 'px')
+    fit()
+  })
   observer.observe(panel)
   observer.observe(stage)
   window.addEventListener('resize', fit)
@@ -297,6 +301,7 @@ export function setupLooks() {
 
   function edit(open) {
     if (busy) return
+    if (open) window.scrollTo(0, 0)
     // Leave the public socket and any unfinished chat draft intact while editing.
     document.body.classList.toggle('chatting', !open && !find('#chat').hidden)
     enlarge(false)
@@ -367,7 +372,7 @@ export function setupLooks() {
     input.value = ''
   }
   document.addEventListener('keydown', event => {
-    if (panel.hidden || busy || event.isComposing) return
+    if (panel.hidden || busy || event.isComposing || find('dialog[open]')) return
     if (event.key === 'Escape') {
       if (panel.classList.contains('enlarged')) enlarge(false)
       else edit(false)
@@ -379,13 +384,13 @@ export function setupLooks() {
     }
   })
   document.addEventListener('paste', event => {
-    if (panel.hidden || !event.clipboardData.files.length) return
+    if (panel.hidden || find('dialog[open]') || !event.clipboardData.files.length) return
     event.preventDefault()
     load([...event.clipboardData.files], 'add-sticker')
   })
   document.addEventListener('dragover', event => { if (!panel.hidden) event.preventDefault() })
   document.addEventListener('drop', event => {
-    if (panel.hidden) return
+    if (panel.hidden || find('dialog[open]')) return
     event.preventDefault()
     const files = [...event.dataTransfer.files]
     if (files.length) load(files, files[0].name.endsWith('.json') ? 'import-look' : 'add-sticker')
@@ -394,7 +399,7 @@ export function setupLooks() {
   tab('theme')
   sync()
   launcher.disabled = true
-  localLook().then(async saved => {
+  const ready = localLook().then(async saved => {
     if (!saved) return
     const value = validateLook(saved)
     current = { value, face: await decodeLook(value) }
@@ -404,4 +409,14 @@ export function setupLooks() {
     status.textContent = '저장본 확인 필요'
     feedback.textContent = '저장된 화면을 읽지 못했어요. 파일에서 설정을 불러올 수 있어요.'
   }).finally(() => { launcher.disabled = false })
+
+  setupWorkshop({
+    ready, read: () => current.value,
+    apply(value, face) {
+      layer.select(-1)
+      if (!change(value, null, face)) throw new Error('편집을 마친 다음 다시 시도해 주세요.')
+      if (panel.hidden) window.scrollTo(0, 0)
+      else say('작품을 적용했어요. 실행 취소로 되돌릴 수 있어요.')
+    },
+  })
 }

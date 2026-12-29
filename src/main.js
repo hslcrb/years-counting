@@ -107,7 +107,8 @@ preview.addEventListener('click', () => {
   render()
 })
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && simulating && !document.body.classList.contains('designing')) {
+  if (e.key === 'Escape' && simulating && !document.querySelector('dialog[open]') && !document.body.classList.contains('designing')) {
+    e.stopImmediatePropagation()
     previewStart = null
     render()
   }
