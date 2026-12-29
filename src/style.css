@@ -118,18 +118,20 @@ h1 { margin: 0 0 min(6.5vh, 4.9vw); position: relative; height: var(--year) }
   top: 50%; transform: translateY(-50%); border-radius: 0;
   box-shadow: 0 1px 0 #ffffff16, 0 -1px 2px #0002;
 }
-.card .base, .flap {
+.card .base, .flap, .frame {
   position: absolute; inset: 0; display: grid; place-items: center;
   background: var(--surface); backface-visibility: hidden;
   font-size: 66cqw; line-height: 1; font-weight: 690;
   font-variant-numeric: tabular-nums; letter-spacing: 0;
 }
 .card span { transform: scaleY(1.29) }
+.reel { position: absolute; inset: 0; height: 500%; z-index: 2 }
+.frame { position: relative; height: 20%; border-bottom: 2px solid var(--line) }
 .flap { display: none; transform-origin: center; z-index: 1 }
 .moving .flap { display: grid }
 .top { clip-path: inset(0 0 50% 0) }
 .bottom { clip-path: inset(50% 0 0 0) }
-.triple :is(.base, .flap), .column:last-child .base { font-size: 44cqw }
+.triple :is(.base, .flap, .frame), .column:last-child .base { font-size: 44cqw }
 .triple span { transform: scaleY(1.66) }
 .column:last-child .card {
   --surface: linear-gradient(155deg,#4781ff 0%,#225ff6 42%,#1045e1 100%);
@@ -189,10 +191,10 @@ footer {
   }
   .column { grid-column: span 2 }
   .column:nth-child(n+4) { grid-column: span 3; --height: min(34vw,18vh) }
-  .column:nth-child(4) .card :is(.base,.flap) { font-size: min(66cqw,16vh) }
+  .column:nth-child(4) .card :is(.base,.flap,.frame) { font-size: min(66cqw,16vh) }
   .column:nth-child(5) .card .base { font-size: min(44cqw,13vh) }
-  .card .base, .flap { font-size: min(66cqw,12vh) }
-  .triple :is(.base, .flap) { font-size: min(44cqw,10vh) }
+  .card .base, .flap, .frame { font-size: min(66cqw,12vh) }
+  .triple :is(.base, .flap, .frame) { font-size: min(44cqw,10vh) }
   .column:not(:last-child)::after { display: none }
   .unit { margin-top: 12px; font-size: clamp(9px,2.35vw,13px); letter-spacing: .15em }
   #preview { margin-top: 5vh; height: 46px; font-size: 14px }

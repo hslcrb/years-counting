@@ -53,6 +53,28 @@ function createCard(unit, index) {
   return { column, paint }
 }
 
+// A short, clipped reel sits above each live face only during the entrance.
+// The clock itself stays accurate and the milliseconds never stop updating.
+function rollIn(card, value, index) {
+  const reel = document.createElement('div')
+  reel.className = 'reel'
+  const modulus = [366, 24, 60, 60][index]
+  for (let offset = 1; offset <= 5; offset++) {
+    const face = document.createElement('div')
+    face.className = 'frame'
+    const text = document.createElement('span')
+    const number = (Number(value) + offset) % modulus
+    text.textContent = String(number).padStart(value.length, '0')
+    face.append(text)
+    reel.append(face)
+  }
+  card.append(reel)
+  gsap.fromTo(reel, { yPercent: -80 }, {
+    yPercent: 20, duration: .48, delay: .13 + .055*index,
+    ease: 'power2.out', onComplete: () => reel.remove(),
+  })
+}
+
 export function createBoard(board) {
   const cards = units.map(createCard)
   board.append(...cards.map(card => card.column))
@@ -66,6 +88,9 @@ export function createBoard(board) {
     const values = splitTime(remaining)
     const flip = animate && previous === seconds + 1
     cards.forEach((card, i) => card.paint(values[i], flip))
+    if (previous === undefined && animate && remaining > 11_000) {
+      cards.slice(0,4).forEach(({ column }, i) => rollIn(column.firstChild, values[i], i))
+    }
     const [d, h, m, s] = values.map(Number)
     board.setAttribute('aria-label', `${d}일 ${h}시간 ${m}분 ${s}초 남음`)
     previous = seconds
