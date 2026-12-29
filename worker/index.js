@@ -1,0 +1,267 @@
+import { DurableObject } from 'cloudflare:workers';
+import { parseAttachment } from './media.js';
+import {
+  DAY, HOUR, MINUTE, MAX_FRAME, anonymousUser, chatText, consume, createTables,
+  history, isId, newVideo, playback, remove, save, trim,
+} from './room.js';
+
+const missing = '방을 찾을 수 없거나 만료됐어요.';
+const slowDown = '요청이 너무 많아요. 잠시 후 다시 시도해 주세요.';
+const invalid = '요청을 확인해 주세요.';
+const headers = {
+  'Cache-Control': 'private, no-store',
+  'X-Content-Type-Options': 'nosniff',
+  'Cross-Origin-Resource-Policy': 'same-origin',
+};
+const fail = (status, message) => Response.json({ message }, { status, headers });
+
+async function digest(value) {
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
+  return btoa(String.fromCharCode(...new Uint8Array(bytes)));
+}
+
+async function createRoom(request, rooms, client) {
+  if (request.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
+    return fail(415, invalid);
+  }
+  const chunks = [];
+  let size = 0;
+  if (request.body) {
+    for await (const chunk of request.body) {
+      size += chunk.byteLength;
+      if (size > 4096) return fail(413, invalid);
+      chunks.push(chunk);
+    }
+  }
+  const data = await new Response(new Blob(chunks)).json().catch(() => null);
+  const video = newVideo(data?.videoId, Date.now());
+  if (!video) return fail(400, '유튜브 영상 주소를 확인해 주세요.');
+  if (!await rooms.getByName('create:' + client).allowCreate()) return fail(429, slowDown);
+  const room = crypto.randomUUID();
+  const hostKey = crypto.randomUUID();
+  await rooms.getByName(room).create(video, await digest(hostKey));
+  return Response.json({ room, hostKey }, { status: 201, headers });
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    const { origin, pathname } = new URL(request.url);
+    if (!pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+
+    const match = /^\/api\/rooms\/([^/]+)\/(socket|media\/([^/]+))$/.exec(pathname);
+    const [, room, action, mediaId] = match ?? [];
+    const creating = pathname === '/api/rooms';
+    if (!creating && (!(room === 'public' || isId(room)) || (mediaId && !isId(mediaId)))) {
+      return fail(404, missing);
+    }
+    if (request.method !== (creating ? 'POST' : 'GET')) return fail(405, invalid);
+    if (!mediaId && request.headers.get('Origin') !== origin.replace(/^ws/, 'http')) return fail(403, invalid);
+
+    const client = await digest(request.headers.get('CF-Connecting-IP') ?? 'local');
+    const rooms = ctx.exports.CountdownRoom;
+    if (creating) return createRoom(request, rooms, client);
+    const stub = rooms.getByName(room);
+    if (action === 'socket') {
+      if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return fail(426, invalid);
+      const upgrade = new Request(request);
+      upgrade.headers.set('X-Room-Client', client);
+      const response = await stub.fetch(upgrade);
+      if (response.status !== 404 && response.status !== 429) return response;
+      // Browsers hide handshake failures. Give the client a usable close code and reason.
+      const { message } = await response.json();
+      const [browser, server] = Object.values(new WebSocketPair());
+      server.accept();
+      server.close(response.status === 404 ? 4004 : 4029, message);
+      return new Response(null, { status: 101, webSocket: browser });
+    }
+    return stub.media(mediaId, client);
+  },
+};
+
+function send(socket, text) {
+  try {
+    socket.send(text);
+  } catch {
+    socket.close(1011);
+  }
+}
+
+export class CountdownRoom extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.storage = ctx.storage;
+    this.kv = ctx.storage.kv;
+    this.sql = ctx.storage.sql;
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"type":"ping"}', '{"type":"pong"}'));
+  }
+
+  // Creation limits have their own short-lived object per IP, independent of room IDs.
+  async allowCreate() {
+    const now = Date.now();
+    let limit = this.kv.get('creates');
+    if (!limit || limit.until <= now) limit = { until: now + MINUTE, count: 0 };
+    if (++limit.count > 5) return false;
+    this.kv.put('creates', limit);
+    if (limit.count === 1) await this.storage.setAlarm(limit.until);
+    return true;
+  }
+
+  async create(video, hostHash) {
+    createTables(this.sql);
+    this.kv.put('host', hostHash);
+    this.kv.put('video', video);
+    this.kv.put('expires', Date.now() + DAY);
+    await this.storage.setAlarm(this.kv.get('expires'));
+  }
+
+  #peers(except) {
+    return this.ctx.getWebSockets().filter(ws => ws !== except && ws.readyState === WebSocket.OPEN);
+  }
+
+  #broadcast(event, peers = this.#peers()) {
+    const text = JSON.stringify(event);
+    for (const ws of peers) send(ws, text);
+  }
+
+  #available(now) {
+    const expires = this.kv.get('expires');
+    if (expires === undefined) return false;
+    return expires === null || expires > now || this.#peers().length > 0;
+  }
+
+  async #allow(client, action, now) {
+    if (!consume(this.sql, client, action, now)) return false;
+    const next = await this.storage.getAlarm();
+    if (next === null || next > now + MINUTE) await this.storage.setAlarm(now + MINUTE);
+    return true;
+  }
+
+  async media(id, client) {
+    const now = Date.now();
+    if (!this.#available(now)) return fail(404, missing);
+    if (!await this.#allow(client, 'media', now)) return fail(429, slowDown);
+    const [file] = this.sql.exec(`SELECT mime, bytes FROM media JOIN messages USING (id)
+      WHERE id = ? AND sent > ?`, id, now - HOUR).toArray();
+    if (!file) return fail(404, '이미지가 없거나 만료됐어요.');
+    return new Response(file.bytes, {
+      headers: { ...headers, 'Content-Type': file.mime, 'Content-Security-Policy': "default-src 'none'; sandbox" },
+    });
+  }
+
+  async fetch(request) {
+    const now = Date.now();
+    // Never initialize storage for unrecognized or expired invitation links.
+    if (new URL(request.url).pathname === '/api/rooms/public/socket' && this.kv.get('expires') === undefined) {
+      createTables(this.sql);
+      this.kv.put('expires', null);
+    }
+    if (!this.#available(now)) return fail(404, missing);
+    const client = request.headers.get('X-Room-Client');
+    if (!await this.#allow(client, 'join', now)) return fail(429, slowDown);
+    const peers = this.#peers();
+    if (peers.length >= 100 || this.ctx.getWebSockets(client).length >= 10) {
+      return fail(429, '접속 인원이 가득 찼어요. 잠시 후 다시 시도해 주세요.');
+    }
+    const [browser, server] = Object.values(new WebSocketPair());
+    const self = anonymousUser();
+    this.ctx.acceptWebSocket(server, [client]);
+    server.serializeAttachment({ self, client, host: false });
+    const count = peers.length + 1;
+    send(server, JSON.stringify({
+      type: 'hello', self, count, messages: history(this.sql, now),
+      video: this.kv.get('video') ?? null, serverTime: now,
+    }));
+    this.#broadcast({ type: 'count', count }, peers);
+    return new Response(null, { status: 101, webSocket: browser });
+  }
+
+  #trim(now) {
+    for (const { id } of trim(this.sql, now)) this.#broadcast({ type: 'delete', id });
+  }
+
+  async webSocketMessage(ws, raw) {
+    const now = Date.now();
+    const session = ws.deserializeAttachment();
+    const error = message => send(ws, JSON.stringify({ type: 'error', message }));
+    if (typeof raw !== 'string' || raw.length > MAX_FRAME || new TextEncoder().encode(raw).length > MAX_FRAME) {
+      return ws.close(1009, '메시지가 너무 커요.');
+    }
+    if (!await this.#allow(session.client, 'frame', now)) return error(slowDown);
+    let data;
+    try { data = JSON.parse(raw); } catch { return error(invalid); }
+    switch (data?.type) {
+      case 'ping':
+        return send(ws, '{"type":"pong"}');
+      case 'host': {
+        const hostHash = this.kv.get('host');
+        if (!hostHash || !isId(data.hostKey) || hostHash !== await digest(data.hostKey)) {
+          return error('방장 권한을 확인할 수 없어요.');
+        }
+        ws.serializeAttachment({ ...session, host: true });
+        return send(ws, '{"type":"host","ok":true}');
+      }
+      case 'video':
+      case 'playback': {
+        if (!session.host) return error('방장만 영상을 조작할 수 있어요.');
+        const video = data.type === 'video' ? newVideo(data.videoId, now) :
+          playback(this.kv.get('video'), data, now);
+        if (!video) return error(invalid);
+        this.kv.put('video', video);
+        return this.#broadcast({ type: 'video', video, serverTime: now });
+      }
+      case 'delete':
+        if (!remove(this.sql, data.id, session)) return error('삭제할 수 없는 메시지예요.');
+        return this.#broadcast({ type: 'delete', id: data.id });
+      case 'chat': {
+        const image = data.image != null;
+        const text = chatText(data.text, image);
+        if (text === null) return error('메시지는 300자까지 보낼 수 있어요.');
+        if (!consume(this.sql, session.client, 'chat', now) ||
+            (image && !consume(this.sql, session.client, 'image', now))) return error(slowDown);
+        let attachment;
+        if (image) {
+          try { attachment = parseAttachment(data.image); } catch (cause) { return error(cause.message); }
+        }
+        const message = { id: crypto.randomUUID(), author: session.self, text, at: now, image };
+        this.storage.transactionSync(() => save(this.sql, message, attachment));
+        this.#trim(now);
+        return this.#broadcast({ type: 'chat', message });
+      }
+      default:
+        return error(invalid);
+    }
+  }
+
+  webSocketClose(ws) {
+    ws.close();
+    const peers = this.#peers(ws);
+    if (!peers.length && this.kv.get('host')) this.kv.put('expires', Date.now() + DAY);
+    this.#broadcast({ type: 'count', count: peers.length }, peers);
+  }
+
+  webSocketError(ws) {
+    this.webSocketClose(ws);
+  }
+
+  async alarm() {
+    const now = Date.now();
+    const creates = this.kv.get('creates');
+    if (creates) {
+      if (creates.until > now) return this.storage.setAlarm(creates.until);
+      return this.storage.deleteAll();
+    }
+    let expires = this.kv.get('expires');
+    if (expires === undefined) return;
+    if (expires !== null && expires <= now) {
+      if (!this.#peers().length) return this.storage.deleteAll();
+      expires = now + DAY;
+      this.kv.put('expires', expires);
+    }
+    this.sql.exec('DELETE FROM limits WHERE expires <= ?', now);
+    this.#trim(now);
+    const { first } = this.sql.exec('SELECT MIN(sent) AS first FROM messages').one();
+    const { next } = this.sql.exec('SELECT MIN(expires) AS next FROM limits').one();
+    const due = Math.min(expires ?? Infinity, next ?? Infinity, first === null ? Infinity : first + HOUR);
+    if (Number.isFinite(due)) await this.storage.setAlarm(due);
+  }
+}
