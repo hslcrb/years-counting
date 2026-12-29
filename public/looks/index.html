@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#050712">
+  <meta name="description" content="내 카운트다운의 문구, 글꼴, 색상, GIF 스티커를 한 파일로 저장하고 복원하는 방법과 공개 JSON 형식입니다.">
+  <title>꾸미기 파일 가이드 · 새해 카운트다운</title>
+  <link rel="icon" href="/spark.svg">
+  <style>
+    * { box-sizing: border-box }
+    :root {
+      color-scheme: dark;
+      font: 16px/1.7 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+      color: #f7f9ff; background: #040610;
+      --text: #bbc6e1; --line: #b2c7ff2b; --link: #9cbdff;
+    }
+    body {
+      margin: 0; word-break: keep-all; overflow-wrap: anywhere; letter-spacing: -.025em;
+      background: radial-gradient(ellipse 650px 520px at 73% 9%,#122967,transparent);
+    }
+    header, main, footer { width: min(91%, 960px); margin: auto }
+    header, .brand, .buttons, .buttons a { display: flex; align-items: center; gap: 10px }
+    header { padding-top: max(28px,env(safe-area-inset-top)); justify-content: space-between }
+    a { color: var(--link); text-underline-offset: .24em }
+    a:focus-visible, summary:focus-visible { outline: 3px solid #f9ceff; outline-offset: 5px }
+    a:hover { color: white }
+    .brand { text-decoration: none; font-weight: 720; font-size: 18px; color: white }
+    .hero { display: grid; grid-template-columns: 1.7fr 1fr; align-items: center; gap: 26px; padding: 76px 0 58px }
+    h1, h2, p, dl, dd, figure, ul { margin: 0 }
+    h1, h2 { line-height: 1.28; letter-spacing: -.06em }
+    h1 { font-size: clamp(34px, 5.25vw, 60px) }
+    h2 { font-size: clamp(22px, 3vw, 28px) }
+    p, dd, li { color: var(--text) }
+    b, strong { color: #fff }
+    .intro { margin: 16px 0 25px; font-size: 17px; max-width: 29em }
+    .buttons { flex-wrap: wrap }
+    .buttons a {
+      min-height: 48px; border: 1px solid #abc7ff66; border-radius: 30px; padding: 0 19px;
+      font-weight: 670; font-size: 15px; color: white; text-decoration: none; background: #182342;
+    }
+    .buttons a:first-child { background: linear-gradient(155deg,#427eff,#1248e3) }
+    .buttons a:hover { border-color: white }
+    .buttons img { width: 26px }
+    figure { position: relative; width: min(90%,300px); aspect-ratio: 1.24; margin: auto }
+    .paper {
+      position: absolute; inset: 12% 11% 9%; border-radius: 9%;
+      background: linear-gradient(145deg,#fffaff,#dce3ff); transform: rotate(8deg);
+      border: 2px solid #ffffff; box-shadow: 0 8px 0 #93a7e5,0 16px 36px #02041277;
+      display: grid; place-content: center; justify-items: center; color: #213978;
+      font: 800 clamp(13px,1.68vw,19px) monospace;
+    }
+    .paper span { color: #3373ff; font-size: 2.4em; letter-spacing: -.1em }
+    figure img { position: absolute; width: 38%; filter: drop-shadow(0 7px 6px #03081942) }
+    .bow { top: -5%; left: -5%; transform: rotate(-10deg) }
+    .heart { width: 31%; bottom: -5%; right: -4%; transform: rotate(24deg) }
+    .star { width: 23%; right: -6%; top: 1%; transform: rotate(15deg) }
+    section { border-top: 1px solid var(--line); padding: 36px 0 }
+    h2+p, ul { margin-top: 14px; max-width: 48em }
+    dl { margin-top: 20px; display: grid; grid-template-columns: 26% 1fr; gap: 13px 24px }
+    dt { font-weight: 660 }
+    dd { min-width: 0 }
+    .steps dt { color: var(--link) }
+    code, pre { font: .92em/1.65 ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: 0; color: #b4ceff }
+    code { background: #8eb0ff12; padding: .13em .23em; border-radius: 5px }
+    details { border: 1px solid var(--line); border-radius: 16px; margin-top: 22px; background: #101831 }
+    summary { cursor: pointer; padding: 13px 18px; font-weight: 650 }
+    pre { margin: 0; padding: 16px; border-top: 1px solid var(--line); overflow-x: auto; font-size: 14px }
+    .stickers { display: grid; grid-template-columns: repeat(12,1fr); margin: 24px 0; font-size: 12px; text-align: center; color: var(--text) }
+    .stickers img { display: block; width: 48px; margin: 0 auto 5px }
+    ul { padding-left: 1.3em }
+    li+li { margin-top: 9px }
+    footer { border-top: 1px solid var(--line); padding: 28px 0 56px; font-size: 14px }
+    @media (max-width: 800px) {
+      .stickers { grid-template-columns: repeat(6,1fr); row-gap: 12px }
+    }
+    @media (max-width: 680px) {
+      body { font-size: 15px; background-size: auto 1200px; background-repeat: no-repeat }
+      header { font-size: 13px }
+      .brand { font-size: 15px; gap: 5px }
+      .brand img { width: 26px }
+      .hero { display: block; padding: 42px 0 34px; position: relative }
+      h1 { font-size: clamp(26px, 7.5vw, 38px); max-width: 6em }
+      .intro { font-size: 15px; margin: 28px 0 20px }
+      figure { position: absolute; top: 36px; right: 3%; width: min(36%,130px) }
+      .paper { font-size: clamp(8px, 2.2vw, 10px); box-shadow: 0 4px 0 #93a7e5 }
+      .buttons { gap: 7px }
+      .buttons a { padding: 0 12px; min-height: 44px; gap: 5px; font-size: 14px }
+      .buttons img { width: 20px }
+      section { padding: 27px 0 }
+      dl { display: block }
+      dt { margin: 16px 0 4px }
+      .stickers { grid-template-columns: repeat(4,1fr) }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="/"><img src="/spark.svg" width="34" height="34" alt="">새해 카운트다운</a>
+    <a href="/">꾸미러 가기 ↗</a>
+  </header>
+  <main>
+    <div class="hero">
+      <div>
+        <h1>꾸미기 파일<br>사용 가이드</h1>
+        <p class="intro">내가 쓴 문구부터 직접 넣은 글꼴과 움직이는 GIF까지, <strong>.nylook.json</strong> 파일 하나에 담아 다른 기기로 옮겨 보세요.</p>
+        <div class="buttons">
+          <a href="/looks/birthday.nylook.json" download><img src="/stickers/cake.svg" alt="">생일 예제 받기</a>
+          <a href="/looks/v1.schema.json" download>JSON 스키마 ↓</a>
+        </div>
+      </div>
+      <figure aria-hidden="true">
+        <div class="paper"><span>{ }</span>.nylook.json</div>
+        <img src="/stickers/bow.svg" class="bow" alt="">
+        <img src="/stickers/heart.svg" class="heart" alt="">
+        <img src="/stickers/spark.svg" class="star" alt="">
+      </figure>
+    </div>
+
+    <section>
+      <h2>저장하고 다시 열기</h2>
+      <p>꾸미기 설정은 지금 쓰는 브라우저의 IndexedDB에 저장돼요. 다른 방문자의 화면에는 영향을 주지 않아요. 사이트 데이터를 지우기 전에 파일을 따로 받아 두세요.</p>
+      <dl class="steps">
+        <dt>01　내 화면 백업</dt>
+        <dd>카운트다운에서 <b>꾸미기 → 파일 → 파일로 저장</b>을 선택하세요.</dd>
+        <dt>02　새 기기에서 복원</dt>
+        <dd>같은 사이트에서 <b>꾸미기 → 파일 → 파일 불러오기</b>를 누르고 백업 파일이나 위의 생일 예제를 선택하세요.</dd>
+      </dl>
+    </section>
+
+    <section>
+      <h2>파일 구조</h2>
+      <p>버전 1은 UTF-8 JSON을 사용해요. 아래 예시의 모든 필드가 필요하며, 정의된 항목만 허용해요. 문구는 한 줄로 작성하세요.</p>
+      <details>
+        <summary>바로 쓸 수 있는 JSON 예시</summary>
+        <pre tabindex="0">{
+  "format": "rhee.countdown.look",
+  "version": 1,
+  "title": "스무 살 생일 축하해!",
+  "brand": "우리의 생일 파티",
+  "greeting": "오늘은 네가 주인공이야!",
+  "font": "rounded",
+  "customFont": null,
+  "logo": null,
+  "background": null,
+  "colors": {
+    "sky": "#ffd5e8",
+    "card": "#fff5f9",
+    "accent": "#ff75ad",
+    "text": "#71123f"
+  },
+  "effects": "stars",
+  "stickers": [
+    {
+      "src": "cake",
+      "x": 84, "y": 22,
+      "size": 16, "angle": 12,
+      "flip": false
+    }
+  ]
+}</pre>
+      </details>
+      <dl>
+        <dt><code>format</code> · <code>version</code></dt>
+        <dd>형식 이름은 <code>rhee.countdown.look</code>, 버전은 숫자 <code>1</code>이에요.</dd>
+        <dt><code>title</code> · <code>brand</code> · <code>greeting</code></dt>
+        <dd>연도 자리의 문구는 80자, 상단 이름은 28자, 자정에 나오는 축하 문구는 64자까지예요. 제목을 비우면 연도가 나와요.</dd>
+        <dt><code>logo</code> · <code>background</code></dt>
+        <dd>로고와 배경에 이미지 데이터를 넣어요. 로고가 있으면 제목보다 먼저 표시해요. 비워 둘 때는 <code>null</code>을 쓰세요.</dd>
+        <dt><code>font</code> · <code>customFont</code></dt>
+        <dd><code>default</code>, <code>serif</code>, <code>rounded</code>, <code>mono</code> 또는 <code>custom</code>을 선택해요. 내 글꼴을 쓸 때는 <code>custom</code>을 고르고 <code>customFont</code>에 글꼴 데이터를 넣으세요. 글꼴 파일이 없으면 <code>null</code>이에요.</dd>
+        <dt><code>colors</code></dt>
+        <dd>하늘 <code>sky</code>, 숫자 카드 <code>card</code>, 강조색 <code>accent</code>, 글자 <code>text</code>를 각각 <code>#RRGGBB</code>로 정해요.</dd>
+        <dt><code>effects</code></dt>
+        <dd>불꽃놀이 <code>fireworks</code>, 별빛 <code>stars</code>, 끄기 <code>off</code> 중 하나를 골라요.</dd>
+      </dl>
+    </section>
+
+    <section>
+      <h2>스티커 좌표</h2>
+      <p><code>stickers</code> 배열에 최대 32개를 담을 수 있어요. 나중에 넣은 스티커가 위에 놓여요. <code>src</code>에는 아래 이름 중 하나 또는 내 이미지 데이터를 넣으세요.</p>
+      <div class="stickers">
+        <span><img src="/stickers/bow.svg" alt="리본">bow</span>
+        <span><img src="/stickers/spark.svg" alt="반짝이">spark</span>
+        <span><img src="/stickers/heart.svg" alt="하트">heart</span>
+        <span><img src="/stickers/clover.svg" alt="클로버">clover</span>
+        <span><img src="/stickers/cherry.svg" alt="체리">cherry</span>
+        <span><img src="/stickers/crown.svg" alt="왕관">crown</span>
+        <span><img src="/stickers/planet.svg" alt="행성">planet</span>
+        <span><img src="/stickers/flower.svg" alt="데이지">flower</span>
+        <span><img src="/stickers/tape.svg" alt="테이프">tape</span>
+        <span><img src="/stickers/cake.svg" alt="케이크">cake</span>
+        <span><img src="/stickers/butterfly.svg" alt="나비">butterfly</span>
+        <span><img src="/stickers/frog.svg" alt="개구리">frog</span>
+      </div>
+      <dl>
+        <dt><code>x</code> · <code>y</code></dt>
+        <dd>왼쪽과 위에서부터 스티커 중심까지의 거리를 각각 화면 너비와 높이의 0~100%로 표시해요. 두 값이 모두 50이면 정중앙이에요.</dd>
+        <dt><code>size</code></dt>
+        <dd>화면의 짧은 변을 기준으로 정사각형 스티커 틀의 한 변을 3~45%로 정해요.</dd>
+        <dt><code>angle</code> · <code>flip</code></dt>
+        <dd>회전은 −180~180도이며 양수는 시계 방향이에요. 좌우 반전은 <code>true</code>, 원래 방향은 <code>false</code>예요.</dd>
+      </dl>
+    </section>
+
+    <section>
+      <h2>파일 크기와 공유 범위</h2>
+      <p>추가한 이미지와 글꼴은 Base64 데이터 URL로 파일에 직접 들어가요. 꾸미기 기능은 이 자료를 서버에 올리지 않아요. 외부 주소와 실행 코드는 허용하지 않아요. PNG의 경우 <code>data:image/png;base64,</code> 뒤에 인코딩한 내용을 붙여요. 불러올 때 브라우저가 실제 파일 형식과 크기도 확인해요.</p>
+      <ul>
+        <li><b>설정 파일 전체 32MiB</b>까지예요. Base64 변환 후의 용량과 반복해서 넣은 데이터도 포함해요.</li>
+        <li><b>이미지 한 장당 5MiB</b>까지예요. 정지 JPEG·PNG·WebP는 한 변 16,384픽셀, 전체 4천만 픽셀까지 지원해요.</li>
+        <li><b>움직이는 GIF</b>는 한 변 1,280픽셀, 120프레임, 가로 × 세로 × 프레임 수 4천만 이내로 준비하세요.</li>
+        <li><b>글꼴 파일은 12MiB</b>까지이며 TTF·OTF·WOFF·WOFF2를 지원해요.</li>
+      </ul>
+    </section>
+  </main>
+  <footer>
+    <p>파일 형식과 JSON 스키마는 <a rel="license noreferrer" href="https://creativecommons.org/publicdomain/zero/1.0/deed.ko">CC0 1.0</a>으로 공개합니다. 사진·그림·글꼴의 권리는 각 권리자에게 있어요. 파일을 공유하기 전에 자료의 배포 조건과 사진 속 개인정보를 확인하세요.</p>
+  </footer>
+</body>
+</html>
