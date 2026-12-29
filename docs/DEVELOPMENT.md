@@ -2,6 +2,8 @@
 
 2026년 12월 29일 · [이슈 #1](https://github.com/hslcrb/years-counting/issues/1) · [PR #2](https://github.com/hslcrb/years-counting/pull/2) · [리뷰 6538463294](https://github.com/hslcrb/years-counting/pull/2#pullrequestreview-6538463294)
 
+> 후속편 [서울의 자정을 함께 보는 방](LIVE.md)에 익명 실시간 채팅, 사진과 GIF, 유튜브 동기화, 서버 도입과 검증 과정을 기록했다. 아래는 첫 공개 시점의 구현 기록이다.
+
 이 시계에는 두 가지 읽는 법이 있다. 한 해가 많이 남았을 때는 ‘며칠, 몇 시간, 몇 분’이 유용하다. 자정 직전에는 여러 사람이 같은 숫자를 보고 함께 외칠 수 있어야 한다. 그래서 평소에는 다섯 장의 카드를 펼치고, 마지막 10초에는 구호 하나와 남은 전체 밀리초를 보여 준다. 두 화면의 값은 같은 시각에서 계산한다.
 
 ## 1. 레퍼런스에서 화면까지
