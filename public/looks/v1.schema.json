@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://newyear.rhee.life/looks/v1.schema.json",
+  "$comment": "SPDX-License-Identifier: CC0-1.0. https://creativecommons.org/publicdomain/zero/1.0/ applies to this schema and format specification. Uploaded artwork and fonts retain their own rights.",
+  "title": "rhee.countdown.look v1",
+  "description": "한 개의 UTF-8 JSON 문서에 모든 꾸미기 파일을 포함합니다. 최대 32MiB입니다. 별도의 실행 코드와 외부 URL은 지원하지 않습니다. 실제 바이트, 파일 헤더와 해상도는 가져올 때 추가 검사합니다.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "version", "title", "brand", "greeting", "font", "customFont", "logo", "background", "colors", "effects", "stickers"],
+  "properties": {
+    "format": { "const": "rhee.countdown.look" },
+    "version": { "const": 1 },
+    "title": { "$ref": "#/$defs/label", "maxLength": 80, "default": "" },
+    "brand": { "$ref": "#/$defs/label", "maxLength": 28, "default": "새해 카운트다운" },
+    "greeting": { "$ref": "#/$defs/label", "maxLength": 64, "default": "새해 복 많이 받으세요!" },
+    "font": { "enum": ["default", "serif", "rounded", "mono", "custom"], "default": "default" },
+    "customFont": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/fontFile" }], "default": null },
+    "logo": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/image" }], "default": null },
+    "background": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/image" }], "default": null },
+    "colors": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sky", "card", "accent", "text"],
+      "properties": {
+        "sky": { "$ref": "#/$defs/color", "default": "#03040a" },
+        "card": { "$ref": "#/$defs/color", "default": "#181d2c" },
+        "accent": { "$ref": "#/$defs/color", "default": "#225ff6" },
+        "text": { "$ref": "#/$defs/color", "default": "#fbfcff" }
+      }
+    },
+    "effects": { "enum": ["fireworks", "stars", "off"], "default": "fireworks" },
+    "stickers": {
+      "type": "array", "default": [], "maxItems": 32,
+      "description": "첫 항목부터 마지막 항목 순서로 겹칩니다.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["src", "x", "y", "size", "angle", "flip"],
+        "properties": {
+          "src": {
+            "anyOf": [
+              { "enum": ["bow", "spark", "heart", "clover", "cherry", "crown", "planet", "flower", "tape", "cake", "butterfly", "frog"] },
+              { "$ref": "#/$defs/image" }
+            ]
+          },
+          "x": { "type": "number", "minimum": 0, "maximum": 100, "description": "왼쪽부터 잰 스티커 중심의 가로 위치 (화면 너비의 %)" },
+          "y": { "type": "number", "minimum": 0, "maximum": 100, "description": "위에서 잰 스티커 중심의 세로 위치 (화면 높이의 %)" },
+          "size": { "type": "number", "minimum": 3, "maximum": 45, "description": "정사각형 스티커 틀의 한 변 (화면의 짧은 변에 대한 %)" },
+          "angle": { "type": "number", "minimum": -180, "maximum": 180, "description": "시계 방향 회전 각도 (도)" },
+          "flip": { "type": "boolean", "description": "좌우 반전" }
+        }
+      }
+    }
+  },
+  "if": { "properties": { "font": { "const": "custom" } } },
+  "then": { "properties": { "customFont": { "$ref": "#/$defs/fontFile" } } },
+  "$defs": {
+    "label": { "type": "string", "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u202a-\\u202e\\u2066-\\u2069\\ud800-\\udfff]*$" },
+    "color": { "type": "string", "pattern": "^#[a-fA-F0-9]{6}$" },
+    "image": {
+      "type": "string",
+      "description": "파일당 5MiB 이하. 정지 사진은 한 변 16384픽셀과 4천만 픽셀 이내입니다. GIF는 한 변 1280픽셀과 120프레임, 전체 캔버스 픽셀 합 4천만 이내입니다.",
+      "maxLength": 6990531,
+      "pattern": "^data:image/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$"
+    },
+    "fontFile": {
+      "type": "string",
+      "description": "파일당 12MiB 이하. 가져오는 글꼴의 라이선스를 확인하세요.",
+      "maxLength": 16777239,
+      "pattern": "^data:font/(ttf|otf|woff|woff2);base64,[A-Za-z0-9+/]+={0,2}$"
+    }
+  }
+}
