@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#03040b" />
+  <title>새해 카운트다운 · 서울</title>
+  <meta name="description" content="새해까지 남은 시간을 밀리초까지 세어 보세요. 서울의 자정, 마지막 10초와 함께 터지는 불꽃놀이." />
+  <link rel="canonical" href="https://newyear.rhee.life/" />
+  <link rel="icon" href="/spark.svg" />
+  <meta property="og:title" content="새해 카운트다운" />
+  <meta property="og:description" content="서울 자정까지, 마지막 1밀리초를 함께." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://newyear.rhee.life/" />
+</head>
+<body>
+  <noscript>실시간 새해 카운트다운을 보려면 자바스크립트를 켜 주세요.</noscript>
+  <div id="sky" aria-hidden="true"><canvas id="stars"></canvas><canvas id="shells"></canvas></div>
+  <header>
+    <div class="brand"><img src="/spark.svg" alt="" width="38" height="38">새해 카운트다운</div>
+    <div class="actions">
+      <button id="sound" aria-label="효과음" aria-pressed="false" title="효과음 켜기">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 9h4l5-4.5v15L7 15H3Z"/>
+          <path class="off" d="m16 10 5 5m0-5-5 5"/>
+          <path class="on" d="M15.8 8.5a5 5 0 0 1 0 7M18 5.5a9 9 0 0 1 0 13"/>
+        </svg>
+      </button>
+      <button id="share" aria-label="공유하기" title="공유하기">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 15V3m-4 4 4-4 4 4M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/>
+        </svg>
+      </button>
+      <button id="fullscreen" aria-label="전체 화면" title="전체 화면" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path class="off" d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/>
+          <path class="on" d="M9 4v5H4m11-5v5h5M4 15h5v5m6 0v-5h5"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+  <main>
+    <h1>
+      <span class="sr-only" id="title"></span>
+      <span id="year" aria-hidden="true"></span>
+      <span class="shine" aria-hidden="true"></span><span class="shine" aria-hidden="true"></span>
+    </h1>
+    <div id="board" role="timer" aria-live="off"></div>
+    <div id="final" hidden>
+      <div id="last"></div>
+      <div class="fraction" aria-hidden="true"><span id="millis"></span> MS</div>
+    </div>
+    <div id="greeting" hidden>새해 복 많이 받으세요!</div>
+    <button id="preview">
+      <svg viewBox="0 0 20 20" aria-hidden="true">
+        <path class="play" d="M5 3.8Q5 2 6.6 2.85l10.1 6.2q1.5.95 0 1.9l-10.1 6.2Q5 18 5 16.2Z" fill="currentColor" stroke="none"/>
+        <path class="close" d="M5 5l10 10M15 5 5 15"/>
+      </svg>
+      <span>마지막 10초 미리보기</span>
+    </button>
+  </main>
+  <footer><span class="beacon"></span>서울 기준<span class="divider"></span><time></time> KST</footer>
+  <div id="notice" role="status"></div>
+  <div class="sr-only" id="announcement" aria-live="polite"></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+import gsap from 'gsap'
+import { createBoard } from './cards.js'
+import { getState } from './clock.js'
+import './style.css'
+
+const find = selector => document.querySelector(selector)
+const reduce = matchMedia('(prefers-reduced-motion: reduce)')
+const board = find('#board')
+const drawTime = createBoard(board)
+const preview = find('#preview')
+const final = find('#final')
+const last = find('#last')
+const fraction = find('#millis')
+const greeting = find('#greeting')
+const yearArt = find('#year')
+const announce = find('#announcement')
+let previewStart = null
+let phase, year, simulating, lastSecond
+let transition
+
+function setYear(value) {
+  year = value
+  document.title = find('#title').textContent = `${year} 새해 카운트다운`
+  const digits = [...String(year)].map(digit => {
+    const image = new Image()
+    image.alt = digit
+    image.src = `/year/${digit}.webp`
+    return image
+  })
+  yearArt.replaceChildren(...digits)
+  const when = find('time')
+  when.dateTime = `${year}-01-01T00:00:00+09:00`
+  when.textContent = `${year}. 01. 01. 00:00:00`
+}
+
+function changeScene(state) {
+  const entering = !phase
+  phase = state.phase
+  simulating = state.preview
+  lastSecond = undefined
+  if (!simulating) previewStart = null
+  document.body.dataset.phase = phase
+  board.hidden = phase !== 'countdown'
+  final.hidden = phase !== 'final'
+  greeting.hidden = phase !== 'celebrate'
+  preview.hidden = !simulating && board.hidden
+  preview.classList.toggle('playing', simulating)
+  preview.querySelector('span').textContent = simulating ? '미리보기 종료' : '마지막 10초 미리보기'
+  announce.textContent = (simulating ? '미리보기. ' : '') +
+    (phase === 'celebrate' ? greeting.textContent : phase === 'final' ? '마지막 10초' : '실시간 카운트다운')
+
+  transition?.progress(1).kill()
+  if (reduce.matches) return
+  const reveal = { opacity: 0, y: 18, duration: .42, ease: 'power3.out', clearProps: 'transform,opacity' }
+  transition = gsap.timeline()
+  if (phase !== 'final') {
+    transition.from('#year img', { ...reveal, scale: .68, stagger: .045, ease: 'back.out(1.6)' }, 0)
+  }
+  if (phase === 'countdown') {
+    transition.from('.column', { ...reveal, rotationX: -70, y: 45, stagger: .045 }, entering ? .1 : 0)
+  } else if (phase === 'celebrate') {
+    transition.from(greeting, { ...reveal, scale: .9 }, .2)
+  }
+  if (!preview.hidden) transition.from(preview, reveal, .22)
+}
+
+function render() {
+  const now = Date.now()
+  const state = getState(now, previewStart)
+  if (year !== state.year) setYear(state.year)
+  if (phase !== state.phase || simulating !== state.preview) changeScene(state)
+  const { remaining } = state
+  if (phase === 'countdown') {
+    drawTime(remaining, !reduce.matches)
+  } else if (phase === 'final') {
+    fraction.textContent = String(remaining % 1000).padStart(3, '0')
+    const second = Math.ceil(remaining / 1000)
+    if (second === lastSecond) return
+    lastSecond = second
+    last.textContent = second
+    if (!reduce.matches) {
+      gsap.fromTo(last, { yPercent: -55, scale: 1.25, rotationX: 65, opacity: .15 },
+        { yPercent: 0, scale: 1, rotationX: 0, opacity: 1, duration: .27, ease: 'expo.out', overwrite: true })
+    }
+  }
+}
+
+preview.addEventListener('click', () => {
+  previewStart = simulating ? null : Date.now()
+  render()
+})
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && simulating) {
+    previewStart = null
+    render()
+  }
+})
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) render()
+})
+render()
+gsap.ticker.add(render)
