@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import {
-  HOUR, MINUTE, anonymousUser, chatText, consume, createTables, history,
+  HOUR, MINUTE, anonymousUser, chatText, consume, createTables, historyPage,
   identify, isId, loadMedia, newVideo, playback, remove, resolveMedia, save, trim,
 } from '../worker/room.js';
 
 // Run the same parameterized statements against SQLite, without starting a Worker.
-function database(t) {
+function database(t, fresh = true) {
   const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
   const sql = {
@@ -17,13 +17,15 @@ function database(t) {
       return { toArray: () => rows, one: () => rows[0] };
     },
   };
-  createTables(sql);
+  if (fresh) createTables(sql);
   return sql;
 }
 
+const history = (sql, now) => historyPage(sql, now).messages;
 const author = anonymousUser();
-function write(sql, at, image = false) {
+function write(sql, at, image = false, temporary = false) {
   const message = { id: crypto.randomUUID(), author, text: '새해 복 많이 받으세요!', at, image };
+  if (temporary) message.expires = at + HOUR;
   save(sql, message, image ? { mime: 'image/png', bytes: Uint8Array.of(1, 2, 3) } : null);
   return message;
 }
@@ -96,9 +98,9 @@ test('the same tab can delete after rejoining without exposing a reusable ID', a
   assert.equal(remove(sql, id, { self: reconnect, host: false }), true);
 });
 
-test('expiry excludes stale records before the alarm and removes bytes atomically', t => {
+test('legacy expiry excludes stale records before the alarm and removes bytes atomically', t => {
   const sql = database(t);
-  const old = write(sql, 20, true);
+  const old = write(sql, 20, true, true);
   const recent = write(sql, 21);
   assert.deepEqual(history(sql, HOUR + 20), [recent]);
   assert.deepEqual(trim(sql, HOUR + 20).map(row => row.id), [old.id]);
@@ -106,17 +108,19 @@ test('expiry excludes stale records before the alarm and removes bytes atomicall
   assert.deepEqual(trim(sql, HOUR + 20), []);
 });
 
-test('history keeps the last 80 messages in arrival order, even with tied times', t => {
+test('legacy window keeps the last 80 messages in arrival order, even with tied times', t => {
   const sql = database(t);
-  const messages = Array.from({ length: 96 }, () => write(sql, 10));
+  const messages = Array.from({ length: 96 }, () => write(sql, 10, false, true));
   trim(sql, 10);
-  assert.deepEqual(history(sql, 10), messages.slice(-80));
+  const first = historyPage(sql, 10);
+  const rest = historyPage(sql, 10, first.next);
+  assert.deepEqual([...rest.messages, ...first.messages], messages.slice(-80));
 });
 
-test('the thirteenth image evicts the oldest image and preserves other messages', t => {
+test('the thirteenth legacy image evicts the oldest legacy image and preserves other messages', t => {
   const sql = database(t);
   const first = write(sql, 10);
-  const images = Array.from({ length: 13 }, () => write(sql, 11, true));
+  const images = Array.from({ length: 13 }, () => write(sql, 11, true, true));
   trim(sql, 11);
   assert.equal(imageCount(sql), 12);
   assert.deepEqual(history(sql, 11), [first, ...images.slice(-12)]);
@@ -133,13 +137,13 @@ test('per-client limits are independent by action and reset after one minute', t
 
 test('one file serves multiple posts and is collected only after its last active reference', t => {
   const sql = database(t);
-  const first = { id: crypto.randomUUID(), author, text: '', at: 100, image: true };
+  const first = { id: crypto.randomUUID(), author, text: '', at: 100, expires: 100 + HOUR, image: true };
   const file = { bytes: Uint8Array.of(1, 2, 3), mime: 'image/gif', fingerprint: 'identical' };
   save(sql, first, file);
   const match = resolveMedia(sql, null, 'identical', 101);
   assert.equal(match.id, first.id);
   assert.equal(resolveMedia(database(t), first.id, null, 101), undefined);
-  const repost = { ...first, id: crypto.randomUUID(), mediaId: match.id, at: 130 };
+  const repost = { ...first, id: crypto.randomUUID(), mediaId: match.id, at: 130, expires: 130 + HOUR };
   save(sql, repost);
   assert.equal(imageCount(sql), 1);
   assert.equal(sql.exec('SELECT COUNT(*) AS n FROM media_refs').one().n, 2);
@@ -155,7 +159,8 @@ test('one file serves multiple posts and is collected only after its last active
 });
 
 test('v1 chat upgrades keep old media paths valid, including across repeated wake-ups', t => {
-  const sql = database(t);
+  const sql = database(t, false);
+  sql.exec('CREATE TABLE messages (id TEXT PRIMARY KEY, author TEXT, sent INTEGER, image INTEGER, content TEXT)');
   sql.exec('CREATE TABLE media (id TEXT PRIMARY KEY REFERENCES messages(id) ON DELETE CASCADE, mime TEXT, bytes BLOB)');
   const row = { id: crypto.randomUUID(), author, at: 1, image: true, text: '' };
   sql.exec('INSERT INTO messages VALUES (?, ?, ?, ?, ?)', row.id, author.id, 1, 1, JSON.stringify(row));
@@ -163,7 +168,7 @@ test('v1 chat upgrades keep old media paths valid, including across repeated wak
   sql.exec('INSERT INTO media VALUES (?, ?, ?)', row.id, 'image/gif', bytes);
   createTables(sql);
   createTables(sql);
-  assert.deepEqual(history(sql, 2), [row]);
+  assert.deepEqual(history(sql, 2), [{ ...row, expires: row.at + HOUR }]);
   assert.deepEqual(loadMedia(sql, row.id, 2).bytes, bytes);
   assert.equal(imageCount(sql), 1);
   assert.ok(remove(sql, row.id, { self: author, host: false }));

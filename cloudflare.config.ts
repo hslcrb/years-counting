@@ -10,9 +10,11 @@ export default defineConfig({
     exports: {
       CountdownRoom: exports.durableObject({ storage: 'sqlite' }),
       PresetGallery: exports.durableObject({ storage: 'sqlite' }),
+      HumanExchange: exports.durableObject({ storage: 'sqlite' }),
     },
     env: {
       ASSETS: bindings.assets(),
+      ASKED: bindings.worker({ worker: 'asked-mys', exportName: 'NewyearBridge' }),
     },
   },
 })
