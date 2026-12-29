@@ -15,6 +15,7 @@ const preview = find('#preview')
 const final = find('#final')
 const last = find('#last')
 const fraction = find('#millis')
+const milliseconds = new Intl.NumberFormat('ko-KR')
 const greeting = find('#greeting')
 const yearArt = find('#year')
 const announce = find('#announcement')
@@ -82,7 +83,7 @@ function render() {
     lastSecond = seconds
     drawTime(remaining, !reduce.matches)
   } else if (phase === 'final') {
-    fraction.textContent = String(remaining % 1000).padStart(3, '0')
+    fraction.textContent = milliseconds.format(remaining)
     const second = Math.ceil(remaining / 1000)
     if (second === lastSecond) return
     lastSecond = second
