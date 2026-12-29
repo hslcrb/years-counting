@@ -61,3 +61,22 @@ for (const [width, height] of [[320,568], [390,844], [844,390], [768,1024], [144
     await expect(page.getByRole('button', { name: '마지막 10초 미리보기' })).toBeInViewport()
   })
 }
+
+test('a tap launches a burst, reduced motion keeps a still sky', async ({ page }) => {
+  await page.goto('/')
+  async function pixels(id) {
+    return page.locator(id).evaluate(canvas => {
+      const {width, height} = canvas
+      const rgba = canvas.getContext('2d').getImageData(0, 0, width, height).data
+      for (let i = 3; i < rgba.length; i += 4) if (rgba[i]) return true
+      return false
+    })
+  }
+  await expect.poll(() => pixels('#stars')).toBe(true)
+  await page.mouse.click(165,150)
+  await expect.poll(() => pixels('#shells')).toBe(true)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.mouse.click(165,150)
+  await expect.poll(() => pixels('#shells')).toBe(false)
+  expect(await pixels('#stars')).toBe(true)
+})

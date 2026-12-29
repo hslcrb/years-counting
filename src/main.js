@@ -1,3 +1,4 @@
+import { setupSky } from './sky.js'
 import gsap from 'gsap'
 import { createBoard } from './cards.js'
 import { getState } from './clock.js'
@@ -5,6 +6,7 @@ import './style.css'
 
 const find = selector => document.querySelector(selector)
 const reduce = matchMedia('(prefers-reduced-motion: reduce)')
+const setSky = setupSky(reduce)
 const board = find('#board')
 const drawTime = createBoard(board)
 const preview = find('#preview')
@@ -36,6 +38,7 @@ function setYear(value) {
 function changeScene(state) {
   const entering = !phase
   phase = state.phase
+  setSky(phase)
   simulating = state.preview
   lastSecond = undefined
   if (!simulating) previewStart = null
