@@ -18,11 +18,11 @@ dialog#zoom img {
   height: auto; max-height: calc(90dvh - 90px);
 }
 dialog#zoom form[method=dialog] { top: 12px; right: 12px }
-dialog#zoom button {
+dialog#zoom form button {
   width: 44px; height: 44px; color: white; font-size: 26px; line-height: 1;
   background: #090d18db; border: 1px solid #f0f5ff52; box-shadow: 0 2px 10px #01031033;
 }
-dialog#zoom button:hover { background: #1c2745 }
+dialog#zoom form button:hover { background: #1c2745 }
 dialog.chat-report { width: min(92vw,408px); letter-spacing: -.026em; word-break: keep-all }
 .chat-report h2 { font-size: 21px; margin: 0 }
 .chat-report p { font-size: 15px; line-height: 1.68; color: #c0cce5; margin: 12px 0 22px }
@@ -34,8 +34,8 @@ dialog.chat-report { width: min(92vw,408px); letter-spacing: -.026em; word-break
   @keyframes photo-open { from { opacity: 0; transform: scale(.92) } }
 }
 .photo-actions { display: flex; align-items: center; gap: 7px; padding: 10px }
-.photo-actions button { flex: 1; min-height: 38px; font-size: 13px; font-weight: 590; white-space: nowrap }
-.photo-actions .photo-use { background: #225cee; border-color: #84a9ff61 }
+#zoom .photo-actions button { flex: 1; width: auto; height: 40px; font-size: 13px; font-weight: 590; white-space: nowrap }
+#zoom .photo-actions .photo-use { background: #225cee; border-color: #84a9ff61 }
 .photo-status:not(:empty) { font-size: 12px; padding: 0 10px 12px; color: #bbcbef; text-align: center; word-break: keep-all }
 #chat.dragging-photo .editor { border-color: #aac8ff; box-shadow: 0 0 0 3px #4488ff40; background: #203559 }
 #chat.dragging-photo #message { opacity: .15 }
