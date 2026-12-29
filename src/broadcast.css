@@ -1,0 +1,125 @@
+/* Keep the control strip below the 16:9 picture within the same viewport. */
+#broadcast {
+  --tv-accent: var(--ink-accent,#225ff6);
+  --tv-glow: color-mix(in srgb,var(--tv-accent) 29%,#090d19);
+  --tv-line: color-mix(in srgb,var(--tv-accent) 58%,#f9fbff);
+  --tv-gap: clamp(12px,2svh,24px);
+  display: grid; justify-items: center; align-content: center;
+  min-height: 100svh; padding: clamp(18px,4svh,50px) max(3%,14px);
+  color: #f9faff; letter-spacing: -.025em; container-type: inline-size;
+  background: radial-gradient(ellipse at center,var(--tv-glow), transparent 73%), #050713;
+}
+body:is(.watching,.designing) #broadcast { display: none }
+#broadcast .tv-deck {
+  width: min(100%,max(536px,calc((91svh - 160px - 3 * var(--tv-gap)) * 16 / 9)),1650px);
+  display: grid; grid-template-columns: minmax(0,1fr); row-gap: var(--tv-gap);
+}
+#broadcast .tv-top, #broadcast .tv-heading, #broadcast .tv-meta, #broadcast .tv-meta a,
+#broadcast .tv-tip, #broadcast .tv-tag { display: flex; align-items: center }
+#broadcast .tv-top, #broadcast .tv-meta { justify-content: space-between; gap: 8px }
+#broadcast .tv-heading { gap: clamp(9px,1.65cqw,19px) }
+#broadcast h2 {
+  margin: 0; font-size: clamp(22px,3.6cqw,39px); font-weight: 750; letter-spacing: -.045em; line-height: 1.1;
+}
+#broadcast .tv-tag {
+  background: #ed284d; border-radius: 6px; height: 26px; padding: 0 9px; gap: 6px;
+  font: 750 13px/1 Inter,sans-serif; letter-spacing: .045em; color: white;
+}
+#broadcast .tv-tag::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: white }
+#broadcast-room, #broadcast .tv-standby button {
+  white-space: nowrap; height: 42px; padding: 0 15px; gap: 8px; font-weight: 580;
+  font-size: 14px; letter-spacing: -.025em; background: #151a2a;
+}
+#broadcast-room svg { width: 19px; height: 19px }
+#broadcast .tv-screen {
+  position: relative; aspect-ratio: 16 / 9; min-height: 200px; width: 100%; overflow: hidden;
+  background: #03040a; border-radius: clamp(13px,1.9cqw,22px);
+  box-shadow: 0 0 0 1px #a4b5f235, 0 20px 48px #0005;
+}
+#broadcast .tv-slot, #broadcast iframe, #broadcast .tv-standby {
+  display: block; position: absolute; inset: 0; height: 100%; width: 100%; border: none;
+}
+#broadcast .tv-standby {
+  display: grid; gap: 14px; place-items: center; align-content: center; text-align: center;
+  color: #c0c9e3; font-size: clamp(15px,1.65cqw,20px);
+}
+#broadcast .tv-dial {
+  display: grid; gap: clamp(9px,1.25cqw,19px); align-items: center;
+  grid-template-columns: auto repeat(4,minmax(0,1fr)) auto;
+  padding: 4px 0; touch-action: pan-y pinch-zoom;
+}
+#broadcast-prev, #broadcast-next {
+  width: clamp(41px,5.25cqw,58px); aspect-ratio: 1; background: #182035;
+  box-shadow: inset 0 1px 2px #b2ceff1a;
+}
+#broadcast-prev svg, #broadcast-next svg { width: 48%; height: 48%; stroke-width: 2 }
+#broadcast-prev svg { transform: rotate(180deg) }
+#broadcast [data-station] {
+  position: relative; gap: clamp(7px,1cqw,14px); padding: 6px; backdrop-filter: none;
+  height: clamp(62px,7.6cqw,82px); justify-content: start;
+  border-radius: 14px; background: #101527; border-color: #c4d6ff26; color: #b5bed6;
+}
+#broadcast .tv-art {
+  display: grid; place-items: center; width: min(44%,116px); height: 100%;
+  border-radius: 8px; overflow: hidden; color: #fff; font: 800 clamp(15px,1.84cqw,23px)/1 Inter,sans-serif;
+  letter-spacing: -.04em; background: radial-gradient(ellipse at 13% top,#417fff,transparent 74%),#101e9b;
+}
+#broadcast [data-station="3"] .tv-art {
+  background: linear-gradient(144deg,#4bd4fd -8%,#0059a8 56%,#003b8f);
+}
+#broadcast .tv-art img { width: 100%; height: 100%; object-fit: cover; display: block }
+#broadcast .tv-label { display: grid; gap: 3px; text-align: left; white-space: nowrap }
+#broadcast .tv-label small { font: 680 11px/1.25 Inter,sans-serif; letter-spacing: .03em; color: #939eba }
+#broadcast .tv-label b { font-size: clamp(14px,1.62cqw,19px); font-weight: 690; letter-spacing: -.035em }
+#broadcast [data-station][aria-pressed=true] {
+  border-color: var(--tv-line); box-shadow: 0 0 0 1px var(--tv-line);
+  color: #fff; background: var(--tv-glow);
+}
+#broadcast [data-station][aria-pressed=true] small { color: color-mix(in srgb,var(--tv-line) 52%,white) }
+#broadcast .tv-meta { color: #a6b4d1; font-size: 13px; font-weight: 540; letter-spacing: -.01em }
+#broadcast .tv-meta a { color: inherit; gap: 4px; text-decoration: none; padding: 6px 0 }
+#broadcast .tv-meta svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9 }
+#broadcast .tv-tip { gap: 4px }
+#broadcast kbd {
+  display: grid; place-items: center; font: inherit; color: #c6cde1; background: #151b2d;
+  border: 1px solid #b0c1f333; border-radius: 5px; width: 24px; height: 21px;
+}
+#broadcast kbd:last-child { margin-right: 5px }
+#broadcast .tv-touch { display: none }
+@media (hover:hover) {
+  #broadcast .tv-meta a:hover { color: white; text-decoration: underline }
+  #broadcast button:hover { border-color: var(--tv-line); color: white; background-color: var(--tv-glow) }
+}
+@media (pointer: coarse) {
+  #broadcast .tv-touch { display: block }
+  #broadcast .tv-tip { display: none }
+}
+@container (max-width: 729px) {
+  #broadcast .tv-dial { gap: 9px }
+  #broadcast [data-station] { display: grid; grid-template-rows: 1fr auto; grid-template-columns: 1fr; gap: 5px; height: 85px }
+  #broadcast .tv-art { width: 100%; font-size: 17px }
+  #broadcast .tv-label { display: block; text-align: center }
+  #broadcast .tv-label small { display: none }
+  #broadcast .tv-label b { font-size: 13px }
+}
+@container (max-width: 490px) {
+  #broadcast .tv-dial {
+    grid-template-columns: repeat(4,minmax(0,1fr)); grid-template-rows: auto auto;
+    gap: 14px 8px; position: relative;
+  }
+  #broadcast-prev, #broadcast-next { grid-row: 2; width: 46px; justify-self: end }
+  #broadcast-prev { grid-column: 2 }
+  #broadcast-next { grid-column: 3; justify-self: start }
+  #broadcast [data-station] { grid-row: 1; height: clamp(68px,21cqw,87px); gap: 3px; padding: 4px; border-radius: 11px }
+  #broadcast .tv-label b { font-size: clamp(11px,3.5cqw,14px) }
+  #broadcast .tv-top { gap: 3px }
+  #broadcast .tv-heading { gap: 7px }
+  #broadcast .tv-tag { height: 21px; font-size: 11px; padding: 0 6px; gap: 4px; border-radius: 5px }
+  #broadcast .tv-tag::before { width: 5px; height: 5px }
+  #broadcast h2 { font-size: clamp(18px,5.65cqw,24px) }
+  #broadcast-room { font-size: 12px; height: 37px; gap: 5px; padding: 0 11px }
+  #broadcast-room svg { width: 16px; height: 16px }
+  #broadcast .tv-meta { font-size: 12px }
+  #broadcast .tv-tip, #broadcast .tv-touch { display: none }
+  #broadcast .tv-meta { justify-content: center }
+}
