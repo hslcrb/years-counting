@@ -79,12 +79,14 @@ export function setupChatImages({ source, reuse, attach, warn }) {
       }
       let unique
       for (const photo of candidates) {
+        const item = source(photo.dataset.id)
+        // An external still frame does not authorize attaching the whole animation.
+        // Old chat records have no MIME hint. Reuse them by explicit copy/drag only.
+        if (!item?.mime || (file.type === 'image/gif') !== (item.mime === 'image/gif')) continue
         if (!fingerprints.has(photo)) fingerprints.set(photo, fingerprint(photo))
         if (hash !== await fingerprints.get(photo) || !photo.isConnected) continue
         if (file.type === 'image/gif') {
           // Two separate animations can share the same first frame.
-          const item = source(photo.dataset.id)
-          if (!item) continue
           const response = await fetch(item.url, { mode: 'same-origin', redirect: 'error' })
           if (!response.ok) continue
           const original = new Uint8Array(await response.arrayBuffer())

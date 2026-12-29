@@ -86,7 +86,7 @@ export function createTables(sql) {
 // Only active references in this room authorize a resend. No BLOB is read here.
 export function resolveMedia(sql, id, fingerprint, now) {
   const criterion = id ? 's.id' : 's.fingerprint';
-  return sql.exec(`SELECT s.id, s.fingerprint FROM shared_media s
+  return sql.exec(`SELECT s.id, s.fingerprint, s.mime FROM shared_media s
     JOIN media_refs r ON s.id = r.asset JOIN messages m ON m.id = r.id
     WHERE ${criterion} = ? AND m.sent > ? LIMIT 1`, id || fingerprint, now - HOUR).toArray()[0];
 }

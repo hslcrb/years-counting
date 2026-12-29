@@ -85,6 +85,12 @@ test('drag, copy/paste and reattach reuse one live GIF, never a URL or second up
     await send('다시 첨부')
     expect(frames[0].image).toBe('data:image/gif;base64,' + gif)
     expect(frames.slice(1)).toEqual(['드래그', '붙여넣기', '다시 첨부'].map(text => ({ type: 'chat', text, mediaId })))
+    // Simulate an external PNG matching the only GIF's first frame.
+    await page.evaluate(() => document.dispatchEvent(new Event('copy')))
+    await message.focus()
+    await page.keyboard.press('Control+v')
+    await expect(draft).toHaveAttribute('src', /^data:image\//)
+    await page.locator('#draft button').click()
     // Two animations can share the red first frame but have different second
     // frames. Only an explicit, still matching copy authorizes choosing one.
     const variant = Buffer.from(gif, 'base64')
@@ -116,7 +122,12 @@ test('drag, copy/paste and reattach reuse one live GIF, never a URL or second up
     const remaining = entry(page, '다시 첨부')
     await expect(remaining.locator('img')).toHaveAttribute('src', url)
     await expect(remaining.locator('img')).toHaveJSProperty('naturalWidth', 1)
+    await message.fill('작성 중')
+    await remaining.locator('img').dragTo(message)
+    await expect(draft).toHaveAttribute('src', url)
     await page.locator('.chat-privacy').click()
+    await expect(draft).toBeHidden()
+    await expect(message).toHaveValue('작성 중')
     await expect(remaining.locator('img')).toHaveCount(0)
     const requests = []
     page.on('request', request => { if (request.url().includes('/media/')) requests.push(request.url()) })

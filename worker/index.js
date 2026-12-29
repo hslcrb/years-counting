@@ -1,3 +1,4 @@
+import { network } from './network.js';
 import { DurableObject } from 'cloudflare:workers';
 import { galleryRequest } from './gallery.js';
 export { PresetGallery } from './gallery.js';
@@ -61,7 +62,7 @@ export default {
     if (request.method !== (creating ? 'POST' : 'GET')) return fail(405, invalid);
     if (!mediaId && request.headers.get('Origin') !== origin.replace(/^ws/, 'http')) return fail(403, invalid);
 
-    const client = await digest(request.headers.get('CF-Connecting-IP') ?? 'local');
+    const client = await digest(network(request));
     const rooms = ctx.exports.CountdownRoom;
     if (creating) return createRoom(request, rooms, client);
     const stub = rooms.getByName(room);
@@ -269,7 +270,10 @@ export class CountdownRoom extends DurableObject {
         if (reuse && !existing) return error('다시 보낼 사진이 만료되거나 삭제됐어요.');
         const id = crypto.randomUUID();
         const message = { id, author: session.self, text, at, image };
-        if (image) message.mediaId = existing?.id ?? id;
+        if (image) {
+          message.mediaId = existing?.id ?? id;
+          message.mediaType = existing?.mime ?? attachment.mime;
+        }
         if (everyone) {
           const fingerprint = existing?.fingerprint ?? attachment?.fingerprint ?? existing?.id;
           // An intentional new caption can quote a photo. Empty or identical repeats

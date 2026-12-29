@@ -67,7 +67,7 @@ export function createChat(send) {
     const message = messages.get(id)
     if (!message?.image || muted.has(message.author.id) || reported.has(id)) return
     const mediaId = message.mediaId || id
-    return { id, mediaId, url: '/api/rooms/' + room + '/media/' + mediaId }
+    return { id, mediaId, mime: message.mediaType, url: '/api/rooms/' + room + '/media/' + mediaId }
   }
 
   function reuse(item) {
@@ -133,6 +133,7 @@ export function createChat(send) {
 
   privacy.onclick = () => {
     imagesHidden = !imagesHidden
+    if (imagesHidden && reference) discard()
     try { sessionStorage.setItem('chat-hide-images', imagesHidden ? '1' : '0') } catch { /* Memory only. */ }
     updatePrivacy()
     redraw()
@@ -188,6 +189,7 @@ export function createChat(send) {
         for (const entry of [...feed.children]) {
           if (entry.dataset.author === author.id) entry.remove()
         }
+        checkReference()
         warn(author.name + '님의 메시지를 숨겼어요')
       }
       label.append(mute)
