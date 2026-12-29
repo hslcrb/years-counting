@@ -73,7 +73,7 @@ export default {
     const stub = rooms.getByName(room);
     if (action === 'socket') {
       if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return fail(426, invalid);
-      const upgrade = new Request(request);
+      const upgrade = new Request(origin + pathname, { headers: { Upgrade: 'websocket' } });
       upgrade.headers.set('X-Room-Client', client);
       // Trust only Cloudflare's signal, when available. Never forward a caller's claim.
       const bot = request.cf?.botManagement;
@@ -197,8 +197,8 @@ export class CountdownRoom extends DurableObject {
   }
 
   async #marker(client, at) {
-    // Keep the pseudonym local to one room and UTC date. No raw IP, user-agent
-    // or other network metadata is supplied to the object.
+    // Scope each marker to one room and UTC date. Only the network digest
+    // enters this calculation. The sender's address is never stored.
     if (!this.markerKey) {
       let secret = this.kv.get('safetySecret');
       if (!secret) {

@@ -149,8 +149,8 @@ export function resolveMedia(sql, id, fingerprint, now, archived = false) {
   const criterion = id ? 's.id' : 's.fingerprint';
   return sql.exec(`SELECT s.id, s.fingerprint, s.mime FROM shared_media s
     JOIN media_refs r ON s.id = r.asset JOIN timeline t ON t.id = r.id
-    WHERE ${criterion} = ? AND (t.expires IS NULL OR t.expires > ?) LIMIT 1`,
-  id || fingerprint, archived ? Number.MAX_SAFE_INTEGER : now).toArray()[0];
+    WHERE ${criterion} = ? AND (t.expires IS NULL OR (? = 0 AND t.expires > ?)) LIMIT 1`,
+  id || fingerprint, Number(archived), now).toArray()[0];
 }
 
 export function loadMedia(sql, id, now) {

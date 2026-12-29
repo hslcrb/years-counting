@@ -5,6 +5,11 @@ import './chat-media.css'
 const find = selector => document.querySelector(selector)
 const time = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 
+const day = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'short' })
+function sentAt(at) {
+  return (day.format(at) === day.format(Date.now()) ? '' : day.format(at) + ' ') + time.format(at)
+}
+
 function element(type, className, text = '') {
   const node = document.createElement(type)
   node.className = className
@@ -30,7 +35,20 @@ export function createChat(send) {
   let imagesHidden = false
   try { imagesHidden = sessionStorage.getItem('chat-hide-images') === '1' } catch { /* Use memory only. */ }
   restore.hidden = true
-  thread.prepend(restore)
+  const earlier = element('button', 'chat-restore quiet', '이전 대화 보기 ↑')
+  earlier.hidden = true
+  let before, loading
+  function cursor(next) {
+    before = next
+    loading = false
+    earlier.disabled = !online
+    earlier.hidden = !before
+  }
+  earlier.onclick = () => {
+    if (!before || loading || !send({ type: 'history', before })) return
+    earlier.disabled = loading = true
+  }
+  thread.prepend(restore, earlier)
   privacy.type = 'button'
   find('#name').after(privacy)
   const confirm = element('dialog', 'chat-report')
@@ -120,14 +138,14 @@ export function createChat(send) {
     try {
       const saved = JSON.parse(sessionStorage.getItem('chat-safety:' + room))
       for (const id of saved?.muted || []) muted.add(id)
-      for (const id of saved?.reported || []) if (messages.has(id)) reported.add(id)
+      for (const id of saved?.reported || []) reported.add(id)
     } catch { /* Ignore corrupted local preferences. */ }
     remember()
   }
 
   function redraw() {
     feed.replaceChildren()
-    messages.forEach(append)
+    messages.forEach(item => append(item))
     bottom()
   }
 
@@ -145,11 +163,11 @@ export function createChat(send) {
     privacy.focus({ preventScroll: true })
   }
 
-  function append(message) {
+  function append(message, fragment) {
     const { author, id, at, text } = message
     if (muted.has(author.id) || reported.has(id)) return
     const mine = author.id === self.id
-    const pinned = nearEnd() || mine || chat.hidden
+    const pinned = !fragment && (nearEnd() || mine || chat.hidden)
     const row = element('div', 'entry' + (mine ? ' mine' : ''))
     row.id = 'msg-' + id
     row.dataset.author = author.id
@@ -158,7 +176,7 @@ export function createChat(send) {
     avatar.ariaHidden = 'true'
     const body = element('div', 'line')
     const label = element('div', 'byline')
-    label.append(element('b', '', author.name + (mine ? ' · 나' : '')), element('span', '', time.format(at)))
+    label.append(element('b', '', author.name + (mine ? ' · 나' : '')), element('span', '', sentAt(at)))
     body.append(label)
     if (text) body.append(element('span', 'content', text))
     if (message.image && imagesHidden) body.append(element('span', 'unavailable', '사진을 가렸어요'))
@@ -205,6 +223,7 @@ export function createChat(send) {
       }
     }
     row.append(avatar, body)
+    if (fragment) return fragment.append(row)
     feed.append(row)
     if (pinned) bottom()
     else latest.hidden = false
@@ -227,6 +246,7 @@ export function createChat(send) {
     refresh()
   }
   function reset() {
+    cursor(null)
     self = undefined
     pending = null
     input.value = ''
@@ -297,6 +317,7 @@ export function createChat(send) {
     connection(text, connected = false) {
       online = connected
       if (!online) pending = null
+      earlier.disabled = !online || loading
       find('#members').textContent = text
       find('#members').classList.toggle('online', online)
       refresh()
@@ -309,7 +330,7 @@ export function createChat(send) {
       find('#name').textContent = self.name + (room === 'public' ? ' · 공개 채팅' : ' · 초대방')
       messages.clear()
       data.messages.forEach(message => messages.set(message.id, message))
-      for (const id of reported) if (!messages.has(id)) reported.delete(id)
+      cursor(data.next)
       if (zoom.open && !messages.has(zoom.dataset.id)) zoom.close()
       if (confirm.open && !messages.has(confirm.dataset.id)) confirm.close()
       readSafety()
@@ -336,7 +357,23 @@ export function createChat(send) {
         document.getElementById('msg-' + data.id)?.remove()
         checkReference()
       }
+      if (data.type === 'history' && loading && data.before === before) {
+        const anchor = feed.firstElementChild
+        const y = anchor?.getBoundingClientRect().top
+        const fragment = document.createDocumentFragment()
+        const current = [...messages]
+        messages.clear()
+        for (const item of data.messages) {
+          messages.set(item.id, item)
+          append(item, fragment)
+        }
+        for (const [id, message] of current) messages.set(id, message)
+        feed.prepend(fragment)
+        cursor(data.next)
+        if (anchor) thread.scrollTop += anchor.getBoundingClientRect().top - y
+      }
       if (data.type === 'error') {
+        if (loading) cursor(before)
         pending = null
         warn(data.message)
         refresh()

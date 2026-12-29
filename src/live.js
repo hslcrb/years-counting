@@ -93,7 +93,7 @@ export function setupLive() {
       connected = true
       attempts = 0
       initial = { hello: data, buffered: [] }
-      send({ type: 'identify', key: identityKey })
+      send({ type: 'identify', key: identityKey, archive: true })
       return
     }
     if (initial) {
@@ -197,9 +197,13 @@ export function setupLive() {
     identityKey = crypto.randomUUID()
     try {
       const name = 'author:' + room
-      const saved = sessionStorage.getItem(name)
-      if (isRoom(saved)) identityKey = saved
-      else sessionStorage.setItem(name, identityKey)
+      // Keep each room separate. Existing tabs keep their own delete capability.
+      const tab = sessionStorage.getItem(name)
+      const saved = localStorage.getItem(name)
+      if (isRoom(tab)) identityKey = tab
+      else if (isRoom(saved)) identityKey = saved
+      if (!isRoom(saved)) localStorage.setItem(name, identityKey)
+      sessionStorage.setItem(name, identityKey)
     } catch { /* Keep a session key in memory when storage is disabled. */ }
     find('#chat-title').textContent = room === 'public' ? '전국민 채팅방' : '초대방 채팅'
     find('#chat-guide').hidden = room !== 'public'
