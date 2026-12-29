@@ -1,0 +1,62 @@
+#chat #chat-guide {
+  position: relative; isolation: isolate; flex: none; display: flex; justify-content: flex-start;
+  gap: 8px; min-width: 0; letter-spacing: -.02em; text-align: left; overflow: hidden;
+  color: #e4edff; background: linear-gradient(105deg, #a5cbff20, #557ce01b 44%, #c7e0ff13);
+  border: 1px solid #c4daff56; border-bottom-color: #a4c0f827; border-radius: 17px;
+  box-shadow: inset 0 1px 1px #fff4, inset 0 -1px 5px #c2d6ff13, 0 6px 24px #0003;
+  backdrop-filter: blur(18px) saturate(1.45);
+}
+#chat #chat-guide[hidden], .mailing :is(#draft,.help small) { display: none }
+#chat-guide .refraction { position: absolute; width: 0; height: 0 }
+#chat-guide::before {
+  content: ''; position: absolute; inset: -7px; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse 45% 32% at 24% 10%,#d9ecff63,transparent),
+    radial-gradient(ellipse 45% 70% at 104% 95%,#688fff69,transparent),
+    linear-gradient(108deg, #5d91ff42, transparent 30%);
+  filter: url(#glass-wave);
+}
+#chat #chat-guide:hover { border-color: #b5cfff9e }
+#chat-guide svg { flex: none; width: 17px; height: 17px; color: #b4d3ff }
+#chat-guide b { flex: none; color: #c1daff; font-weight: 720 }
+#board-preview { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; flex: 1 }
+dialog#bulletins { width: min(92vw, 530px); max-height: 82dvh; overflow-y: auto; overscroll-behavior: contain; background: #101829ef }
+#bulletins h2 { margin: 0; font-size: 20px; letter-spacing: -.04em }
+#bulletins form button { font-size: 23px }
+#bulletins > p { color: #aabbd7; font-size: 14px; line-height: 1.5 }
+#board-list article { padding: 21px 0; border-top: 1px solid #bed5ff26 }
+#board-list article div { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: #abcaff; font-size: 14px }
+#board-list time { margin-left: auto; font-size: 12px; color: #9cacca }
+#board-list p { color: #f6f8ff; margin: 12px 0 0; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; unicode-bidi: plaintext }
+#board-list p:not(:last-child) { padding-left: 12px; border-left: 2px solid #719eff; color: #b1c8ef; font-size: 14px }
+#board-more { margin: auto; padding: 10px 16px; font-size: 14px }
+.recipients { display: flex; align-items: center; gap: 6px; margin: 6px 2px; font-size: 12px }
+#compose a { text-decoration: none; color: #b6c6e8 }
+#compose a:hover { text-decoration: underline }
+.recipients a:first-of-type { margin-left: auto }
+.recipients a { padding: 6px 2px; white-space: nowrap }
+.recipients button, #recipient {
+  flex: none; height: 29px; width: auto; font-weight: 660; font-size: 13px; letter-spacing: -.02em;
+  padding: 0 10px; color: #accaff; border: 1px solid #97baff36; background: #6193ff16;
+}
+.recipients [data-to="ai"] { color: #c7bdff; background: #ac8eff18; border-color: #bca5ff36 }
+.recipients button[aria-pressed=true], #recipient { color: #ecf5ff; background: #265ac8; border-color: #88b5ff99 }
+#compose .editor { margin: 7px 0 }
+#compose .help { gap: 7px; justify-content: start; white-space: nowrap }
+#compose .help small { font-size: inherit }
+#compose .help span { margin-left: auto }
+#compose.mailing input::placeholder { color: #99accc; font-size: 13px; letter-spacing: -.035em }
+#mail-guide { color: #c2d4f7; font-size: 12px; line-height: 1.5; margin: 0 3px 7px; word-break: keep-all }
+#compose.mailing #chat-error:not(:empty) { color: #d5e5ff }
+@media (max-width: 360px), (max-height: 580px) {
+  .recipients, #compose .help { font-size: 11px; gap: 5px }
+  .recipients button, #recipient { padding: 0 7px; font-size: 12px }
+  #compose .editor { gap: 0; margin: 4px 0 }
+  #chat #chat-guide { gap: 5px; font-size: 12px; padding: 7px 10px }
+  #compose.mailing input::placeholder { font-size: 11px }
+}
+@media (max-height: 580px) {
+  .recipients { margin: 0 2px }
+  .watching #compose .identity, body:not(.watching) #chat .mini-time, #chat .welcome .chat-mark { display: none }
+  #compose { max-height: 53dvh; overflow: auto }
+  .watching #compose { max-height: 36dvh }
+}

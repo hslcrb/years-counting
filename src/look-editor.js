@@ -5,6 +5,7 @@ import { defaultLook, MAX_FILE_BYTES, parseLook, readAsset, validateLook } from 
 import { decodeLook, downloadLook, localLook } from './look-store.js'
 import { packFor, stickers, themes } from './look-themes.js'
 import { createStickerLayer } from './sticker-layer.js'
+import { createDials } from './look-dials.js'
 import { createRenderer } from './look-render.js'
 import './look-editor.css'
 
@@ -86,7 +87,7 @@ function sizeCheck(value) {
   // Uploaded data is ASCII. Avoid decoding or copying it on every keystroke.
   const assets = [value.logo, value.customFont, value.background, ...value.stickers.map(item => item.src)]
   const bytes = assets.reduce((n, src) => n + (src?.length || 0), 0)
-  if (bytes > MAX_FILE_BYTES - 16384) validateLook(value)
+  if (bytes > MAX_FILE_BYTES - 65536) validateLook(value)
 }
 
 export function setupLooks() {
@@ -115,6 +116,25 @@ export function setupLooks() {
       selection()
     },
   })
+  function patchSticker(key, value) {
+    const items = [...current.value.stickers]
+    if (!items[active]) return
+    items[active] = { ...items[active], [key]: value }
+    change({ stickers: items }, 'adjust:sticker:' + active + ':' + key)
+  }
+  const dials = createDials((key, value) => {
+    change({ tuning: { ...current.value.tuning, [key]: value } }, 'adjust:' + key)
+  }, patchSticker)
+  const lettering = find('#sticker-text')
+  const stickerColor = find('#sticker-color')
+  lettering.oninput = () => {
+    if ([...lettering.value].length > 24 || /[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069\ud800-\udfff]/u.test(lettering.value)) {
+      lettering.value = current.value.stickers[active].text
+      return say('스티커 문구는 한 줄에 24자까지 입력해 주세요.', true)
+    }
+    patchSticker('text', lettering.value)
+  }
+  stickerColor.oninput = () => patchSticker('color', stickerColor.value)
   const fit = framePreview(panel, stage)
   function tab(name) {
     for (const btn of all('[data-tab]')) btn.setAttribute('aria-pressed', btn.dataset.tab === name)
@@ -122,6 +142,13 @@ export function setupLooks() {
     find('#look-panes').scrollTop = 0
   }
   function selection() {
+    const item = current.value.stickers[active]
+    dials.select(item)
+    find('#edit-lettering').hidden = item?.src !== 'text'
+    if (item?.src === 'text') {
+      if (lettering.value !== item.text) lettering.value = item.text
+      stickerColor.value = item.color
+    }
     find('#decal-tools').hidden = active === -1
     find('#move-help').textContent = active === -1 ? '스티커를 붙인 뒤 화면에서 바로 옮겨 보세요.' : '끌어서 이동하고 모서리로 돌리거나 크기를 바꿔요.'
     for (const button of all('[data-layer]')) button.setAttribute('aria-pressed', Number(button.dataset.layer) === active)
@@ -130,6 +157,7 @@ export function setupLooks() {
   function sync(old) {
     const { value, face } = current
     draw(value, face)
+    if (!old || old.tuning !== value.tuning) dials.sync(value.tuning)
     if (old?.stickers !== value.stickers) {
       layer.render(value.stickers)
       find('#decal-count').textContent = value.stickers.length + ' / 32'
@@ -140,8 +168,10 @@ export function setupLooks() {
         list.replaceChildren()
         value.stickers.forEach((item, i) => {
           const btn = choice(list, '', 'layer', i)
-          btn.ariaLabel = (i + 1) + '번 ' + (stickers[item.src] || '내 이미지') + ' 선택'
-          artwork(btn, item.src)
+          const text = item.src === 'text'
+          btn.ariaLabel = (i + 1) + '번 ' + (text ? '글자 스티커' : (stickers[item.src] || '내 이미지')) + ' 선택'
+          if (text) btn.textContent = 'Aa'
+          else artwork(btn, item.src)
         })
       }
       selection()
@@ -176,15 +206,33 @@ export function setupLooks() {
     }
   }
 
-  function apply(next) {
+  // Never enqueue an IndexedDB copy of a multi-megabyte photo on every drag frame.
+  let saveTimer
+  function flush() {
+    if (!saveTimer) return
+    clearTimeout(saveTimer)
+    saveTimer = null
+    save()
+  }
+  panel.addEventListener('change', flush)
+  window.addEventListener('pagehide', flush)
+  function apply(next, dragging = false) {
     const old = current.value
     current = next
     sync(old)
-    save()
+    clearTimeout(saveTimer)
+    saveTimer = null
+    if (dragging) {
+      saveNumber++
+      status.textContent = '저장 중'
+      saveTimer = setTimeout(flush, 180)
+    } else save()
   }
   function change(patch, key, face = current.face) {
     if (busy) return false
-    const value = { ...current.value, ...patch }
+    // Full documents replace optional fields too, including when importing v1 files.
+    const value = patch.format ? patch : { ...current.value, ...patch }
+    if (value.tuning === null) delete value.tuning
     try { sizeCheck(value) } catch (error) {
       say(error.message, true)
       return false
@@ -215,7 +263,7 @@ export function setupLooks() {
     group = key
     lastAction = now
     future.length = 0
-    apply({ value, face })
+    apply({ value, face }, key?.startsWith('adjust:'))
     return true
   }
 
@@ -229,7 +277,7 @@ export function setupLooks() {
 
   function preset(index, random = false) {
     const { colors, effects, pack } = themes[index]
-    const own = current.value.stickers.filter(s => s.src.startsWith('data:'))
+    const own = current.value.stickers.filter(s => s.src === 'text' || s.src.startsWith('data:'))
     const sources = random ? Array.from({ length: 5 }, () => Object.keys(stickers)[Math.floor(Math.random() * 12)]) : pack
     layer.select(-1)
     change({ colors, effects, stickers: [...packFor(sources).slice(0, 32 - own.length), ...own] })
@@ -240,7 +288,10 @@ export function setupLooks() {
     const items = [...current.value.stickers]
     for (const src of sources) {
       const offset = items.length % 6
-      items.push({ src, x: 35 + offset * 6, y: 32 + (offset % 3) * 13, size: 19, angle: 0, flip: false })
+      const text = src === 'text'
+      const item = { src, x: 35 + offset * 6, y: 32 + (offset % 3) * 13, size: text ? 28 : 19, angle: 0, flip: false }
+      if (text) Object.assign(item, { text: '새해!', color: current.value.colors.text })
+      items.push(item)
     }
     if (change({ stickers: items })) {
       layer.select(items.length - 1)
@@ -302,6 +353,7 @@ export function setupLooks() {
   function edit(open) {
     if (busy) return
     if (open) window.scrollTo(0, 0)
+    else flush()
     // Leave the public socket and any unfinished chat draft intact while editing.
     document.body.classList.toggle('chatting', !open && !find('#chat').hidden)
     enlarge(false)
@@ -336,6 +388,14 @@ export function setupLooks() {
     else if (data.font) change({ font: data.font })
     else if (data.clear === 'customFont') change({ customFont: null, font: 'default' }, null, null)
     else if (data.clear) change({ [data.clear]: null })
+    else if (button.id === 'clear-tuning') change({ tuning: null })
+    else if (button.id === 'add-lettering') {
+      add(['text'])
+      if (!find('#edit-lettering').hidden) {
+        lettering.focus()
+        lettering.select()
+      }
+    }
     else if (data.sticker) add([data.sticker])
     else if (data.action) layer.action(data.action)
     else if (data.layer) layer.select(Number(data.layer))

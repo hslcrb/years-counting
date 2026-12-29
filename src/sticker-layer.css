@@ -79,3 +79,17 @@
 
 /* The decoration travels with the first screen when the broadcast scrolls into view. */
 body:not(.designing) #sticker-layer { position: absolute; bottom: auto; height: var(--stage-height,100svh) }
+
+.letter-sticker {
+  container-type: size; aspect-ratio: 1; display: grid; place-items: center;
+}
+.letter-sticker > span {
+  width: 100%; text-align: center; text-wrap: balance; line-height: 1.06; letter-spacing: -.03em;
+  overflow-wrap: anywhere; font-weight: 800; text-shadow: 0 .05em .08em #04052460;
+  font-family: var(--display-font,inherit); pointer-events: none;
+}
+.postcard .letter-sticker { position: absolute }
+#sticker-layer[data-font=rounded] { --display-font: Jua, sans-serif }
+#sticker-layer[data-font=serif] { --display-font: 'Gowun Batang', serif }
+#sticker-layer[data-font=mono] { --display-font: ui-monospace, monospace }
+#sticker-layer[data-font=custom] { --display-font: MyCountdown, sans-serif }

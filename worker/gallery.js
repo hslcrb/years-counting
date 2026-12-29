@@ -95,7 +95,8 @@ function submission(text) {
   if (!name || name.length > 80 || [...name].length > 40 || !/[^\p{Z}\p{C}\p{M}]/u.test(name) ||
       /[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069\ud800-\udfff]/u.test(name)) return null;
   const look = validateLook(data.look);
-  const fields = [name, look.title, look.brand, look.greeting];
+  const fields = [name, look.title, look.brand, look.greeting,
+    ...look.stickers.filter(item => item.src === 'text').map(item => item.text)];
   if (fields.some(field => /<\/?[a-z][^>]*>/i.test(field))) return null;
   if (fields.some(field => isAbusive(field))) return { blocked: true };
   return { name, look };

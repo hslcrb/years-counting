@@ -1,9 +1,15 @@
+import { mailComposer } from './mail.js'
 import { prepareAttachment } from './attachment.js'
 import { setupChatImages } from './chat-images.js'
 import './chat-media.css'
 
 const find = selector => document.querySelector(selector)
 const time = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+
+const day = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'short' })
+function sentAt(at) {
+  return (day.format(at) === day.format(Date.now()) ? '' : day.format(at) + ' ') + time.format(at)
+}
 
 function element(type, className, text = '') {
   const node = document.createElement(type)
@@ -30,7 +36,20 @@ export function createChat(send) {
   let imagesHidden = false
   try { imagesHidden = sessionStorage.getItem('chat-hide-images') === '1' } catch { /* Use memory only. */ }
   restore.hidden = true
-  thread.prepend(restore)
+  const earlier = element('button', 'chat-earlier quiet', '이전 대화 보기 ↑')
+  earlier.hidden = true
+  let before, loading
+  function cursor(next) {
+    before = next
+    loading = false
+    earlier.disabled = !online
+    earlier.hidden = !before
+  }
+  earlier.onclick = () => {
+    if (!before || loading || !send({ type: 'history', before })) return
+    earlier.disabled = loading = true
+  }
+  thread.prepend(restore, earlier)
   privacy.type = 'button'
   find('#name').after(privacy)
   const confirm = element('dialog', 'chat-report')
@@ -62,6 +81,7 @@ export function createChat(send) {
   }
   let self, room, host, online, preparing, revision = 0
   let pending, timer, reference
+  const mail = mailComposer({ input, warn, refresh, blocked: () => !!pending })
 
   function source(id) {
     const message = messages.get(id)
@@ -71,6 +91,7 @@ export function createChat(send) {
   }
 
   function reuse(item) {
+    if (mail.active) return warn('질문에는 사진을 첨부할 수 없어요.')
     if (!item || pending) return
     discard()
     reference = item.mediaId
@@ -120,14 +141,14 @@ export function createChat(send) {
     try {
       const saved = JSON.parse(sessionStorage.getItem('chat-safety:' + room))
       for (const id of saved?.muted || []) muted.add(id)
-      for (const id of saved?.reported || []) if (messages.has(id)) reported.add(id)
+      for (const id of saved?.reported || []) reported.add(id)
     } catch { /* Ignore corrupted local preferences. */ }
     remember()
   }
 
   function redraw() {
     feed.replaceChildren()
-    messages.forEach(append)
+    messages.forEach(item => append(item))
     bottom()
   }
 
@@ -145,11 +166,11 @@ export function createChat(send) {
     privacy.focus({ preventScroll: true })
   }
 
-  function append(message) {
+  function append(message, fragment) {
     const { author, id, at, text } = message
     if (muted.has(author.id) || reported.has(id)) return
     const mine = author.id === self.id
-    const pinned = nearEnd() || mine || chat.hidden
+    const pinned = !fragment && (nearEnd() || mine || chat.hidden)
     const row = element('div', 'entry' + (mine ? ' mine' : ''))
     row.id = 'msg-' + id
     row.dataset.author = author.id
@@ -158,7 +179,7 @@ export function createChat(send) {
     avatar.ariaHidden = 'true'
     const body = element('div', 'line')
     const label = element('div', 'byline')
-    label.append(element('b', '', author.name + (mine ? ' · 나' : '')), element('span', '', time.format(at)))
+    label.append(element('b', '', author.name + (mine ? ' · 나' : '')), element('span', '', sentAt(at)))
     body.append(label)
     if (text) body.append(element('span', 'content', text))
     if (message.image && imagesHidden) body.append(element('span', 'unavailable', '사진을 가렸어요'))
@@ -205,6 +226,7 @@ export function createChat(send) {
       }
     }
     row.append(avatar, body)
+    if (fragment) return fragment.append(row)
     feed.append(row)
     if (pinned) bottom()
     else latest.hidden = false
@@ -214,9 +236,11 @@ export function createChat(send) {
     const length = [...input.value].length
     find('.help span').textContent = length + ' / 300'
     find('.help').classList.toggle('over', length > 300)
-    find('#send').disabled = !online || !!pending || preparing || length > 300 || (!input.value.trim() && draft.hidden)
-    find('#attach').disabled = preparing || !!pending
-    input.readOnly = !!pending
+    find('#send').disabled = length > 300 || (mail.active
+      ? mail.busy || !input.value.trim()
+      : !online || !!pending || preparing || (!input.value.trim() && draft.hidden))
+    find('#attach').disabled = mail.active || preparing || !!pending
+    input.readOnly = mail.busy || !!pending
   }
   function discard() {
     revision++
@@ -227,6 +251,8 @@ export function createChat(send) {
     refresh()
   }
   function reset() {
+    mail.reset()
+    cursor(null)
     self = undefined
     pending = null
     input.value = ''
@@ -244,6 +270,7 @@ export function createChat(send) {
     if (zoom.open) zoom.close()
   }
   async function attach(file, pasted = false) {
+    if (mail.active) return warn('질문에는 사진을 첨부할 수 없어요.')
     if (!file || pending) return
     discard()
     const ticket = ++revision
@@ -275,13 +302,19 @@ export function createChat(send) {
     event.target.value = ''
   }
   find('#draft button').onclick = discard
-  input.oninput = refresh
+  input.oninput = event => {
+    if (!event.isComposing) mail.parse()
+    refresh()
+  }
+  input.oncompositionend = mail.parse
   input.onkeydown = event => {
     if (event.isComposing && event.key === 'Enter') event.preventDefault()
   }
   find('#compose').onsubmit = event => {
     event.preventDefault()
     if (find('#send').disabled) return
+    if (mail.parse()) return
+    if (mail.active) return mail.send(input.value.trim())
     const message = { type: 'chat', text: input.value.trim() }
     if (reference) message.mediaId = reference
     else if (!draft.hidden) message.image = image.src
@@ -293,10 +326,11 @@ export function createChat(send) {
   }
 
   return {
-    reset, warn, bottom,
+    reset, warn, bottom, mail,
     connection(text, connected = false) {
       online = connected
       if (!online) pending = null
+      earlier.disabled = !online || loading
       find('#members').textContent = text
       find('#members').classList.toggle('online', online)
       refresh()
@@ -309,7 +343,7 @@ export function createChat(send) {
       find('#name').textContent = self.name + (room === 'public' ? ' · 공개 채팅' : ' · 초대방')
       messages.clear()
       data.messages.forEach(message => messages.set(message.id, message))
-      for (const id of reported) if (!messages.has(id)) reported.delete(id)
+      cursor(data.next)
       if (zoom.open && !messages.has(zoom.dataset.id)) zoom.close()
       if (confirm.open && !messages.has(confirm.dataset.id)) confirm.close()
       readSafety()
@@ -336,13 +370,29 @@ export function createChat(send) {
         document.getElementById('msg-' + data.id)?.remove()
         checkReference()
       }
+      if (data.type === 'history' && loading && data.before === before) {
+        const anchor = feed.firstElementChild
+        const y = anchor?.getBoundingClientRect().top
+        const fragment = document.createDocumentFragment()
+        const current = [...messages]
+        messages.clear()
+        for (const item of data.messages) {
+          messages.set(item.id, item)
+          append(item, fragment)
+        }
+        for (const [id, message] of current) messages.set(id, message)
+        feed.prepend(fragment)
+        cursor(data.next)
+        if (anchor) thread.scrollTop += anchor.getBoundingClientRect().top - y
+      }
       if (data.type === 'error') {
+        if (loading) cursor(before)
         pending = null
         warn(data.message)
         refresh()
       }
       if (data.type === 'chat') {
-        if (data.message.author.id === self.id && pending) {
+        if (data.message.author.id === self.id && pending && pending.text === data.message.text && !!(pending.image || pending.mediaId) === data.message.image) {
           pending = null
           input.value = ''
           discard()

@@ -27,7 +27,7 @@ export function anonymousUser(id = crypto.randomUUID()) {
   return { id, name: name + String(parseInt(id.slice(1, 5), 16) % 10000).padStart(4, '0') };
 }
 
-// A reconnect proves possession of the tab's secret. Only the room-specific
+// A reconnect proves possession of the browser's room secret. Only the room-specific
 // pseudonym is attached to the socket and stored as a message author.
 export async function identify(roomId, key) {
   if (!isId(key)) return null;
@@ -49,8 +49,17 @@ export function chatText(text, hasImage) {
   return trimmed;
 }
 
+// Bound every delivery and charge a reserve for metadata, indexes and votes.
+// Crossing a capacity boundary stops new writes, never deletes older posts.
+const PAGE_SIZE = 60;
+const SECURITY_WINDOW = 7 * DAY;
+const IMAGE_CAP = 512 * 1024 ** 2;
+const ROOM_CAP = 768 * 1024 ** 2;
+const ROW_RESERVE = 4096;
+
 // Store metadata separately so neither history reads nor broadcasts load image bytes.
 export function createTables(sql) {
+  const upgrading = !sql.exec("SELECT name FROM sqlite_schema WHERE type='table' AND name='timeline'").toArray().length;
   sql.exec(`
     CREATE TABLE IF NOT EXISTS messages (
       id TEXT PRIMARY KEY, author TEXT, sent INTEGER, image INTEGER, content TEXT
@@ -58,6 +67,7 @@ export function createTables(sql) {
     CREATE TABLE IF NOT EXISTS shared_media (
       id TEXT PRIMARY KEY, mime TEXT NOT NULL, bytes BLOB NOT NULL, fingerprint TEXT
     );
+    CREATE INDEX IF NOT EXISTS by_fingerprint ON shared_media(fingerprint);
     CREATE TABLE IF NOT EXISTS media_refs (
       id TEXT PRIMARY KEY REFERENCES messages(id) ON DELETE CASCADE,
       asset TEXT NOT NULL REFERENCES shared_media(id)
@@ -69,43 +79,111 @@ export function createTables(sql) {
         AND NOT EXISTS(SELECT 1 FROM media_refs WHERE asset = OLD.asset);
     END;
     CREATE TABLE IF NOT EXISTS reports (
-      id TEXT REFERENCES messages(id) ON DELETE CASCADE, voter TEXT, PRIMARY KEY(id, voter)
+      id TEXT REFERENCES messages(id) ON DELETE CASCADE, voter TEXT, expires INTEGER, PRIMARY KEY(id, voter)
     );
     CREATE TABLE IF NOT EXISTS limits (
       client TEXT PRIMARY KEY, expires INTEGER, counts TEXT
-    )
+    );
+    CREATE INDEX IF NOT EXISTS limits_expiry ON limits(expires);
+    CREATE TABLE IF NOT EXISTS timeline (
+      seq INTEGER PRIMARY KEY AUTOINCREMENT,
+      id TEXT NOT NULL UNIQUE REFERENCES messages(id) ON DELETE CASCADE,
+      expires INTEGER
+    );
+    CREATE INDEX IF NOT EXISTS temporary_expiry ON timeline(expires) WHERE expires IS NOT NULL;
+    CREATE INDEX IF NOT EXISTS temporary_sequence ON timeline(seq) WHERE expires IS NOT NULL;
+    CREATE TABLE IF NOT EXISTS safety (
+      id TEXT PRIMARY KEY REFERENCES messages(id) ON DELETE CASCADE,
+      marker TEXT NOT NULL, expires INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS safety_expiry ON safety(expires);
+    CREATE TABLE IF NOT EXISTS room_usage (
+      id INTEGER PRIMARY KEY CHECK (id = 1), posts INTEGER NOT NULL, media INTEGER NOT NULL
+    );
+    CREATE TRIGGER IF NOT EXISTS add_post AFTER INSERT ON messages
+    BEGIN
+      UPDATE room_usage SET posts = posts + 1 WHERE id = 1;
+    END;
+    CREATE TRIGGER IF NOT EXISTS remove_post AFTER DELETE ON messages
+    BEGIN
+      UPDATE room_usage SET posts = posts - 1 WHERE id = 1;
+    END;
+    CREATE TRIGGER IF NOT EXISTS add_media AFTER INSERT ON shared_media
+    BEGIN
+      UPDATE room_usage SET media = media + length(NEW.bytes) + ${ROW_RESERVE} WHERE id = 1;
+    END;
+    CREATE TRIGGER IF NOT EXISTS remove_media AFTER DELETE ON shared_media
+    BEGIN
+      UPDATE room_usage SET media = media - length(OLD.bytes) - ${ROW_RESERVE} WHERE id = 1;
+    END
   `);
-  // Upgrade occupied rooms in-place. v1 used the first message ID as its media URL.
+  // v1 used the first message ID as its media URL.
   if (sql.exec("SELECT name FROM sqlite_schema WHERE type='table' AND name='media'").toArray().length) {
     sql.exec('INSERT OR IGNORE INTO shared_media(id,mime,bytes) SELECT id,mime,bytes FROM media');
     sql.exec('INSERT OR IGNORE INTO media_refs SELECT id,id FROM media');
     sql.exec('DROP TABLE media');
   }
+  if (upgrading) {
+    // At most 80 old messages and 12 files. None was posted under permanent terms.
+    sql.exec('INSERT INTO timeline(id,expires) SELECT id,sent + ? FROM messages ORDER BY rowid', HOUR);
+    sql.exec(`INSERT INTO room_usage VALUES (1, (SELECT COUNT(*) FROM messages),
+      (SELECT COALESCE(SUM(length(bytes) + ?),0) FROM shared_media))`, ROW_RESERVE);
+    if (!sql.exec('PRAGMA table_info(reports)').toArray().some(column => column.name === 'expires')) {
+      sql.exec('ALTER TABLE reports ADD COLUMN expires INTEGER');
+      sql.exec('UPDATE reports SET expires = (SELECT expires FROM timeline WHERE timeline.id = reports.id)');
+    }
+  }
+  sql.exec('CREATE INDEX IF NOT EXISTS reports_expiry ON reports(expires)');
 }
 
-// Only active references in this room authorize a resend. No BLOB is read here.
-export function resolveMedia(sql, id, fingerprint, now) {
+export function hasCapacity(sql, incomingBytes) {
+  const { posts, media } = sql.exec('SELECT posts,media FROM room_usage WHERE id = 1').one();
+  const extra = incomingBytes ? incomingBytes + ROW_RESERVE : 0;
+  if (extra && media + extra > IMAGE_CAP) return false;
+  return (posts + 1) * ROW_RESERVE + media + extra <= ROOM_CAP;
+}
+
+// Only active references in this room authorize a resend. Archiving a legacy
+// image by reference would silently extend its owner's one-hour promise.
+export function resolveMedia(sql, id, fingerprint, now, archived = false) {
   const criterion = id ? 's.id' : 's.fingerprint';
   return sql.exec(`SELECT s.id, s.fingerprint, s.mime FROM shared_media s
-    JOIN media_refs r ON s.id = r.asset JOIN messages m ON m.id = r.id
-    WHERE ${criterion} = ? AND m.sent > ? LIMIT 1`, id || fingerprint, now - HOUR).toArray()[0];
+    JOIN media_refs r ON s.id = r.asset JOIN timeline t ON t.id = r.id
+    WHERE ${criterion} = ? AND (t.expires IS NULL OR (? = 0 AND t.expires > ?)) LIMIT 1`,
+  id || fingerprint, Number(archived), now).toArray()[0];
 }
 
 export function loadMedia(sql, id, now) {
-  // Older open clients still construct the path from the message ID.
-  return sql.exec(`SELECT s.mime, s.bytes FROM media_refs r JOIN messages m USING (id)
-    JOIN shared_media s ON s.id = r.asset WHERE (s.id = ? OR m.id = ?)
-    AND m.sent > ? LIMIT 1`, id, id, now - HOUR).toArray()[0];
+  // Older open clients construct paths from the message ID. Both lookups
+  // must hit indexes, even when a room accumulates years of image references.
+  const asset = resolveMedia(sql, id, null, now)?.id ?? sql.exec(`SELECT r.asset FROM media_refs r
+    JOIN timeline t USING(id) WHERE r.id = ? AND (t.expires IS NULL OR t.expires > ?)`, id, now).toArray()[0]?.asset;
+  if (!asset) return;
+  return sql.exec('SELECT mime, bytes FROM shared_media WHERE id = ?', asset).toArray()[0];
 }
 
-export function history(sql, now) {
-  return sql.exec('SELECT content FROM messages WHERE sent > ? ORDER BY rowid', now - HOUR)
-    .toArray().map(({ content }) => JSON.parse(content));
+export function historyPage(sql, now, before = null) {
+  if (before !== null && (typeof before !== 'string' || !/^[1-9][0-9]{0,15}$/.test(before) ||
+      !Number.isSafeInteger(Number(before)))) return null;
+  const rows = sql.exec(`SELECT t.seq,t.expires,m.content FROM timeline t JOIN messages m USING(id)
+    WHERE t.seq < ? AND (t.expires IS NULL OR t.expires > ?) ORDER BY t.seq DESC LIMIT ?`,
+  before === null ? Number.MAX_SAFE_INTEGER : Number(before), now, PAGE_SIZE + 1).toArray();
+  const next = rows.length > PAGE_SIZE ? String(rows[PAGE_SIZE - 1].seq) : null;
+  const messages = rows.slice(0, PAGE_SIZE).reverse().map(({ content, expires }) => {
+    const message = JSON.parse(content);
+    if (expires !== null) message.expires = expires;
+    return message;
+  });
+  return { messages, next };
 }
 
-export function save(sql, message, attachment) {
+export function save(sql, message, attachment, marker = null) {
   sql.exec('INSERT INTO messages VALUES (?, ?, ?, ?, ?)',
     message.id, message.author.id, message.at, Number(message.image), JSON.stringify(message));
+  sql.exec('INSERT INTO timeline(id,expires) VALUES (?,?)', message.id, message.expires ?? null);
+  if (marker && message.expires == null) {
+    sql.exec('INSERT INTO safety VALUES (?,?,?)', message.id, marker, message.at + SECURITY_WINDOW);
+  }
   if (attachment) {
     sql.exec('INSERT INTO shared_media VALUES (?, ?, ?, ?)',
       message.id, attachment.mime, attachment.bytes, attachment.fingerprint ?? null);
@@ -121,26 +199,45 @@ export function remove(sql, id, session) {
     id, session.self.id, Number(session.host)).toArray().length === 1;
 }
 
+// Only the old UI's temporary rows participate in the old 80/12 count windows.
 export function trim(sql, now) {
-  return sql.exec(`DELETE FROM messages WHERE sent <= ?
-    OR rowid IN (SELECT rowid FROM messages ORDER BY rowid DESC LIMIT -1 OFFSET ?)
-    OR rowid IN (SELECT rowid FROM messages WHERE image = 1 ORDER BY rowid DESC LIMIT -1 OFFSET ?)
-    RETURNING id`, now - HOUR, MAX_MESSAGES, MAX_IMAGES).toArray();
+  return sql.exec(`DELETE FROM messages WHERE id IN (
+    SELECT id FROM timeline WHERE expires <= ?
+    UNION ALL SELECT id FROM (SELECT id FROM timeline WHERE expires IS NOT NULL
+      ORDER BY seq DESC LIMIT -1 OFFSET ?)
+    UNION ALL SELECT id FROM (SELECT t.id FROM timeline t JOIN messages m USING(id)
+      WHERE t.expires IS NOT NULL AND m.image = 1 ORDER BY t.seq DESC LIMIT -1 OFFSET ?)
+  ) RETURNING id`, now, MAX_MESSAGES, MAX_IMAGES).toArray();
 }
 
-// Votes are scoped to one message. The voter token is derived server-side and
-// never part of the broadcast or the user's chat pseudonym.
+// Votes are scoped to one message and age independently of the public text.
 export function report(sql, id, author, voter, now) {
   if (!isId(id)) return 'missing';
-  const [row] = sql.exec('SELECT author FROM messages WHERE id = ? AND sent > ?', id, now - HOUR).toArray();
+  const [row] = sql.exec(`SELECT m.author FROM messages m JOIN timeline t USING(id)
+    WHERE m.id = ? AND (t.expires IS NULL OR t.expires > ?)`, id, now).toArray();
   if (!row || row.author === author) return 'missing';
-  sql.exec('INSERT OR IGNORE INTO reports (id, voter) VALUES (?, ?)', id, voter);
+  sql.exec('DELETE FROM reports WHERE id = ? AND expires <= ?', id, now);
+  sql.exec('INSERT OR IGNORE INTO reports VALUES (?, ?, ?)', id, voter, now + SECURITY_WINDOW);
   if (sql.exec('SELECT COUNT(*) AS votes FROM reports WHERE id = ?', id).one().votes < 3) return 'hidden';
   sql.exec('DELETE FROM messages WHERE id = ?', id);
   return 'removed';
 }
 
-const quotas = { join: 24, publicJoin: 120, frame: 180, chat: 30, image: 5, media: 240, report: 6 };
+export function cleanup(sql, now) {
+  // Limit alarm work after downtime and schedule another batch if one remains.
+  for (const table of ['limits', 'safety', 'reports']) {
+    sql.exec(`DELETE FROM ${table} WHERE rowid IN
+      (SELECT rowid FROM ${table} WHERE expires <= ? ORDER BY expires LIMIT 512)`, now);
+  }
+  return sql.exec(`SELECT MIN(expiry) AS due FROM (
+      SELECT MIN(expires) AS expiry FROM limits
+      UNION ALL SELECT MIN(expires) FROM timeline WHERE expires IS NOT NULL
+      UNION ALL SELECT MIN(expires) FROM safety
+      UNION ALL SELECT MIN(expires) FROM reports
+    )`).one().due;
+}
+
+const quotas = { join: 24, publicJoin: 120, frame: 180, chat: 30, image: 5, media: 240, report: 6, history: 30 };
 
 // A shared per-IP budget survives reconnects, multiple tabs, and hibernation.
 export function consume(sql, client, action, now) {

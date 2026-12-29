@@ -12,7 +12,7 @@ async function visit(page, baseURL, unexpected) {
   await page.route(/^https?:/, route => {
     const request = route.request()
     const url = new URL(request.url())
-    if (url.origin !== origin || url.pathname.startsWith('/api/') || request.method() !== 'GET' ||
+    if (url.origin !== origin || (url.pathname.startsWith('/api/') && url.pathname + url.search !== '/api/asked/board') || request.method() !== 'GET' ||
         url.href.includes(encodeURIComponent(title))) {
       unexpected.push([request.method(), url.origin, url.pathname])
       return route.abort()
@@ -28,7 +28,7 @@ async function visit(page, baseURL, unexpected) {
       const data = JSON.parse(raw)
       if (data.type === 'ping' && Object.keys(data).length === 1) return
       if (data.type !== 'identify' || !/^[0-9a-f-]{36}$/.test(data.key) ||
-          Object.keys(data).length !== 2) unexpected.push(['frame', data.type])
+          data.archive !== true || Object.keys(data).length !== 3) unexpected.push(['frame', data.type])
     })
     socket.send(JSON.stringify({ type: 'hello', messages: [], count: 1 }))
   })

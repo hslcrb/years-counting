@@ -2,7 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { compact, isAbusive } from '../worker/moderation.js';
-import { HOUR, MINUTE, anonymousUser, consume, createTables, history, pace, report, save, trim } from '../worker/room.js';
+import { HOUR, MINUTE, anonymousUser, consume, createTables, historyPage, pace, report, save, trim } from '../worker/room.js';
+
+const history = (sql, now) => historyPage(sql, now).messages;
 
 function database(t) {
   const db = new DatabaseSync(':memory:');
@@ -18,8 +20,9 @@ function database(t) {
   return sql;
 }
 
-function photo(sql, at = 0) {
+function photo(sql, at = 0, temporary = false) {
   const message = { id: crypto.randomUUID(), author: anonymousUser(), at, text: '사진', image: true };
+  if (temporary) message.expires = at + HOUR;
   save(sql, message, { mime: 'image/png', bytes: Uint8Array.of(0, 1) });
   return message;
 }
@@ -76,7 +79,7 @@ test('three distinct reporters remove message, votes and media together, even on
 
 test('reports expire with their message and new joins never refill a network’s report quota', t => {
   const sql = database(t);
-  const { id } = photo(sql);
+  const { id } = photo(sql, 0, true);
   assert.equal(report(sql, id, 'a', 'network1', 1), 'hidden');
   assert.equal(report(sql, id, 'b', 'network2', HOUR), 'missing');
   trim(sql, HOUR);

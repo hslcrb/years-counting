@@ -21,6 +21,10 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13v-3a8 8 0 0 0-8-8h-2a9 9 0 0 0-9 9v2a9 9 0 0 0 9 9h2zm-8 8v-4a4 4 0 0 1 4-4h4M7 13q1 2 4 2"/><path stroke-width="2.6" d="M8 9h.1m5 0h.1"/></svg>
       스티커
     </button>
+    <button data-tab="tuning">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg>
+      세부 조정
+    </button>
     <button data-tab="files">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7V5a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zm0 2h20"/></svg>
       파일
@@ -39,7 +43,7 @@
         <button id="studio-workshop" aria-haspopup="dialog">창작마당</button>
         <button id="studio-publish" class="primary" aria-haspopup="dialog">내 화면 올리기</button>
       </div>
-      <p class="hint">테마를 바꾸면 색과 기본 스티커가 바뀌어요. 직접 올린 사진과 GIF는 그대로 남아요.</p>
+      <p class="hint">테마를 바꾸면 색과 기본 스티커가 바뀌어요. 직접 올린 사진과 GIF, 글자 스티커는 그대로 남아요.</p>
       <h3>내 색깔</h3>
       <div id="paints">
         <label><input type="color" data-color="sky">배경</label>
@@ -88,6 +92,14 @@
     <section data-pane="stickers" hidden>
       <div class="section-caption"><h3>스티커 모음</h3><span id="decal-count"></span></div>
       <div id="sticker-sheet"></div>
+      <button id="add-lettering"><strong>Aa</strong> 글자 스티커 붙이기</button>
+      <div id="edit-lettering" hidden>
+        <label for="sticker-text">스티커 문구</label>
+        <div>
+          <input type="text" maxlength="48" id="sticker-text" autocomplete="off" placeholder="24자 이내로 입력">
+          <input type="color" id="sticker-color" aria-label="스티커 글자 색상">
+        </div>
+      </div>
       <div class="upload">
         <button data-browse="add-sticker">사진 · 움직이는 GIF 붙이기</button>
         <input id="add-sticker" type="file" multiple accept="image/gif,image/png,image/jpeg,image/webp" hidden>
@@ -103,8 +115,13 @@
         <button data-action="rotate-left">↶ 왼쪽</button><button data-action="rotate-right">↷ 오른쪽</button>
         <button data-action="back">맨 뒤로</button><button data-action="front">맨 앞으로</button>
         <button data-action="flip">좌우 반전</button><button data-action="duplicate">복제</button>
+        <div id="layer-dials"></div>
         <button data-action="delete" class="discard">선택한 스티커 삭제</button>
       </div>
+    </section>
+    <section data-pane="tuning" hidden>
+      <div class="section-caption"><h3>세부 조정</h3><button id="clear-tuning" class="link">조정만 초기화</button></div>
+      <div id="tuning-groups"></div>
     </section>
     <section data-pane="files" hidden>
       <div class="file-art" aria-hidden="true">

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <defs>
+    <linearGradient id="base" x1=".2" y1="0" x2=".78" y2="1">
+      <stop stop-color="#7aadff"/><stop offset=".4" stop-color="#5960fd"/><stop offset=".76" stop-color="#7043fa"/><stop offset="1" stop-color="#db91ff"/>
+    </linearGradient>
+    <radialGradient id="glass" cx=".52" cy=".45" r=".56">
+      <stop offset=".54" stop-color="#0d0f85" stop-opacity="0"/><stop offset=".81" stop-color="#2010a3" stop-opacity=".36"/>
+      <stop offset=".9" stop-color="#9794ff" stop-opacity=".38"/><stop offset="1" stop-color="#f8ffff" stop-opacity=".84"/>
+    </radialGradient>
+    <radialGradient id="sky" cx=".3" cy=".15" r=".62">
+      <stop stop-color="#dcffff"/><stop offset=".31" stop-color="#47edff" stop-opacity=".9"/><stop offset="1" stop-color="#3d64fb" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="pink" cx=".84" cy=".81" r=".51">
+      <stop stop-color="#ffaffa"/><stop offset=".33" stop-color="#d090ff" stop-opacity=".8"/><stop offset="1" stop-color="#8354fc" stop-opacity="0"/>
+    </radialGradient>
+    <path id="body" d="M80 9 C122 9 152 38 152 78 S119 146 80 146 Q67 146 53 141 L28 150 Q21 152 23 145 L29 127 Q7 107 8 78 C9 38 38 9 80 9"/>
+    <filter id="shine"><feGaussianBlur stdDeviation="3"/></filter>
+  </defs>
+  <use href="#body" fill="url(#base)"/><use href="#body" fill="url(#sky)"/>
+  <use href="#body" fill="url(#pink)"/><use href="#body" fill="url(#glass)" stroke="#fff" stroke-opacity=".55" stroke-width="1.2"/>
+  <path d="M28 46 Q52 8 98 18 M137 102 Q126 126 101 133" fill="none" filter="url(#shine)" stroke="#fff" stroke-opacity=".76" stroke-width="3.4" stroke-linecap="round"/>
+  <g fill="#fff">
+    <rect x="53" y="61" width="12" height="32" rx="6"/><rect x="95" y="61" width="12" height="32" rx="6"/>
+  </g>
+</svg>

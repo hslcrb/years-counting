@@ -101,3 +101,45 @@ test('inspect files before embedding and enforce independent input and UTF-8 JSO
   assert.throws(() => parseLook(' '.repeat(MAX_FILE_BYTES + 1)), /32MiB/)
   assert.throws(() => parseLook('한'.repeat(Math.ceil(MAX_FILE_BYTES / 3))), /32MiB/)
 })
+
+test('optional tuning matches the public schema and leaves original v1 documents unchanged', async () => {
+  const { dials, choices } = await import('../src/look-tuning.js')
+  const spec = schema.$defs.tuning.properties
+  const look = defaultLook()
+  assert.deepEqual(Object.keys(spec), [...Object.keys(dials), ...Object.keys(choices)])
+  assert.equal(Object.hasOwn(validateLook(look), 'tuning'), false)
+  const tuning = {}
+  for (const [key, [, min, max, fallback]] of Object.entries(dials)) {
+    assert.equal(spec[key].type, 'number')
+    assert.deepEqual([spec[key].minimum, spec[key].maximum, spec[key].default], [min, max, fallback])
+    tuning[key] = max
+    for (const value of [min, max]) assert.equal(validateLook({ ...look, tuning: { [key]: value } }).tuning[key], value)
+    for (const value of [min - .1, max + .1, null, NaN, Infinity, '10', [0], {}]) {
+      assert.throws(() => validateLook({ ...look, tuning: { [key]: value } }))
+    }
+  }
+  for (const [key, [, options]] of Object.entries(choices)) {
+    assert.deepEqual(spec[key].enum, Object.keys(options))
+    tuning[key] = spec[key].enum.at(-1)
+    for (const value of [null, 'url(foo)', '__proto__', [spec[key].enum[0]]]) {
+      assert.throws(() => validateLook({ ...look, tuning: { [key]: value } }))
+    }
+  }
+  const copy = parseLook(JSON.stringify({ ...look, tuning }))
+  assert.deepEqual(copy.tuning, tuning)
+  for (const data of [null, [], 'style', { code: 'x' }, JSON.parse('{"__proto__":1}')]) {
+    assert.throws(() => validateLook({ ...look, tuning: data }))
+  }
+})
+
+test('text and opacity roundtrip without introducing unchecked fields on image stickers', () => {
+  const lettering = { ...layer, src: 'text', text: '새해 🎉', color: '#B2da01', opacity: 87.5 }
+  const look = { ...defaultLook(), stickers: [lettering, { ...layer, opacity: 5 }] }
+  assert.deepEqual(parseLook(JSON.stringify(look)), look)
+  for (const bad of [
+    { opacity: 4.9 }, { opacity: 101 }, { opacity: '100' }, { text: 'a\nb' },
+    { text: 'a'.repeat(25) }, { color: 'white' }, { color: 'url(abc)' },
+    { src: 'spark' }, { src: image }, { html: '<b>text</b>' },
+  ]) assert.throws(() => validateLook({ ...look, stickers: [{ ...lettering, ...bad }] }))
+  assert.throws(() => validateLook({ ...look, stickers: [{ ...layer, src: 'text' }] }))
+})

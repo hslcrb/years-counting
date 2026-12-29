@@ -74,7 +74,12 @@
   </main>
   <footer>
     <span class="date-line"><span class="beacon"></span>서울 기준<span class="divider"></span><time></time> KST</span>
-    <span class="below">실시간 방송 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg></span>
+    <span class="under-clock">
+      <a class="source-link" aria-label="GitHub 저장소" title="GitHub 저장소" href="https://github.com/hslcrb/years-counting" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a>
+      <a href="/privacy/" target="_blank" rel="noopener">개인정보 처리방침</a>
+      <a href="/terms/" target="_blank" rel="noopener">이용약관</a>
+      <span class="below">실시간 방송 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg></span>
+    </span>
   </footer>
   </div>
   <section id="broadcast" aria-label="실시간 방송"></section>
@@ -111,7 +116,15 @@
       <button id="chat-close" class="quiet" aria-label="채팅 닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
     <div class="mini-time"></div>
-    <div id="chat-guide">정치·종교 이야기도 좋아요. 비방·도배·봇은 금지예요.</div>
+    <button id="chat-guide" type="button" aria-haspopup="dialog" aria-controls="bulletins">
+      <svg width="0" height="0" class="refraction" aria-hidden="true"><filter id="glass-wave" x="-25%" y="-25%" width="150%" height="150%">
+        <feTurbulence type="fractalNoise" baseFrequency=".008 .035" numOctaves="2" seed="5" result="noise"/>
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="19" xChannelSelector="R" yChannelSelector="G"/>
+      </filter></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h5l10-5v16L9 14H4a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2Zm5 0v6m-4 0 2 7h4l-2-7m13-6v6"/></svg>
+      <b id="board-kind">공지</b><span id="board-preview">비방·도배·자동 전송은 금지예요.</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 7 7-7 7"/></svg>
+    </button>
     <div id="thread">
       <div id="messages" role="log" aria-label="대화" aria-live="polite"></div>
       <div class="welcome">
@@ -131,16 +144,33 @@
     <form id="compose">
       <div id="chat-error" role="alert"></div>
       <div id="draft" hidden><img id="draft-image" alt="보낼 이미지"><button aria-label="첨부 취소" type="button">×</button></div>
-      <div class="identity"><span id="name"></span><span>최대 1시간 보관</span></div>
+      <div class="identity"><span id="name"></span><span>삭제 전까지 보관</span></div>
+      <div class="recipients">
+        <button type="button" data-to="dev" aria-pressed="false">@개발자</button>
+        <button type="button" data-to="ai" aria-pressed="false">@ai</button>
+        <a href="/ai/#answer" target="_blank" rel="noopener">답해 주기</a>
+        <a href="/ai/#inbox" id="my-inbox" target="_blank" rel="noopener">질문함 ↗</a>
+      </div>
       <div class="editor">
+        <button id="recipient" type="button" aria-label="태그 해제하고 채팅으로 돌아가기" hidden></button>
         <input id="file" type="file" accept="image/gif,image/jpeg,image/webp,image/png" hidden>
         <button type="button" class="quiet" id="attach" title="사진 또는 GIF 첨부" aria-label="사진 또는 GIF 첨부"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="1.5"/><path d="M4 18l5-5 3 3 4-5 5 6"/></svg></button>
         <input id="message" enterkeyhint="send" autocomplete="off" maxlength="600" placeholder="메시지 보내기" aria-label="채팅 메시지">
         <button id="send" aria-label="보내기" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
       </div>
-      <div class="help">사진 자동 압축 · GIF 원본 1MB 이하<span>0 / 300</span></div>
+      <p id="mail-guide" hidden></p>
+      <div class="help"><small>사진 자동 압축 · GIF 1MB</small><a href="/privacy/" target="_blank" rel="noopener">개인정보</a><a href="/terms/" target="_blank" rel="noopener">약관</a><span>0 / 300</span></div>
     </form>
   </aside>
+
+  <dialog id="bulletins" aria-labelledby="board-title">
+    <form method="dialog"><button class="quiet" aria-label="공지 닫기">×</button></form>
+    <h2 id="board-title">공지와 개발자 답변</h2>
+    <p>비방·도배·자동 전송은 금지예요.</p>
+    <div id="board-list"></div>
+    <p id="board-state" role="status"></p>
+    <button type="button" id="board-more" hidden>이전 글 보기</button>
+  </dialog>
 
   <dialog id="picker" aria-labelledby="pick-title">
     <form method="dialog"><button class="quiet" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></form>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090a11">
+  <meta name="description" content="익명의 누군가에게 새해 질문을 건네세요. @ai는 실제 사람이 서로에게 답장하는 곳이에요.">
+  <meta name="referrer" content="same-origin">
+  <title>@ai · 사람이 답하는 새해 질문함</title>
+  <link rel="icon" href="/ai/face.svg">
+  <link rel="stylesheet" href="/ai/style.css">
+  <script type="module" src="/ai/app.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="send" viewBox="0 0 24 24"><path d="M12 20V4M5 11l7-7 7 7"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+    <symbol id="history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2-5.65L3 9m0-5v5h5m4-2v5l3 2"/></symbol>
+    <symbol id="chat" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-11 7.4L3.5 21l1.4-5.1A8.5 8.5 0 1 1 20 12Z"/><path d="M8 10h8m-8 4h5"/></symbol>
+    <symbol id="reply" viewBox="0 0 24 24"><path d="M14 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M18 3a2.1 2.1 0 1 1 3 3L12 15l-4 1 1-4Z"/></symbol>
+    <symbol id="person" viewBox="0 0 24 24"><circle cx="12" cy="7.6" r="4.1"/><path d="M4.5 20.5v-1A4.5 4.5 0 0 1 9 15h6a4.5 4.5 0 0 1 4.5 4.5v1"/></symbol>
+    <symbol id="next" viewBox="0 0 24 24"><path d="m5 5 7 7-7 7m7-14 7 7-7 7"/></symbol>
+    <symbol id="flag" viewBox="0 0 24 24"><path d="M5 21V4q4-2 7 0t7 0v10q-4 2-7 0t-7 0"/></symbol>
+  </svg>
+  <header>
+    <a class="home" href="/"><svg aria-hidden="true"><use href="#arrow"/></svg>카운트다운</a>
+    <nav aria-label="참여 방법">
+      <a href="#ask"><svg aria-hidden="true"><use href="#chat"/></svg>질문하기</a>
+      <a href="#answer"><svg aria-hidden="true"><use href="#reply"/></svg>답해보기</a>
+    </nav>
+    <a class="inbox" href="#inbox"><svg aria-hidden="true"><use href="#history"/></svg>내 질문</a>
+  </header>
+  <main>
+    <div class="halo" aria-hidden="true"><img src="/ai/face.svg" width="116" height="116" alt=""><i></i><i></i><i></i></div>
+    <section id="ask" aria-labelledby="ask-title">
+      <h1 id="ask-title">무엇이 궁금하세요?</h1>
+      <p class="intro"><b>@ai</b>에선 익명의 사람들이 질문을 읽고<br class="phone"> 딱 한 명이 직접 답해요.</p>
+      <form id="question-form">
+        <textarea rows="2" aria-label="질문" placeholder="개인정보를 빼고 자유롭게 물어보세요" required></textarea>
+        <div class="controls">
+          <span><svg aria-hidden="true"><use href="#person"/></svg>사람이 답해요</span>
+          <span class="count">0 / 300</span>
+          <button aria-label="질문 보내기" disabled><svg aria-hidden="true"><use href="#send"/></svg></button>
+        </div>
+      </form>
+      <div class="examples" aria-label="질문 예시">
+        <button data-text="새해 첫 곡으로 어떤 노래를 들을까요?">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 17V5l11-2v12"/><ellipse cx="6" cy="17" rx="3" ry="2.6"/><ellipse cx="17" cy="15" rx="3" ry="2.6"/></svg>
+          새해 첫 곡
+        </button>
+        <button data-text="올해 꼭 이루고 싶은 소원이 있나요?">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5Q9 13 2 13q7 0 7 8 0-8 7-8-7 0-7-8Zm9-3v7m-3.5-3.5h7M18 16v5m-2.5-2.5h5"/></svg>
+          올해의 소원
+        </button>
+        <button data-text="요즘 당신을 웃게 만드는 작은 행복은 뭔가요?">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20 4 12C-1 6 7 1 12 7 17 1 25 6 20 12Z"/></svg>
+          작은 행복
+        </button>
+      </div>
+      <p class="hint">답장은 이 브라우저의 <a href="#inbox">내 질문</a>에서 확인해요.</p>
+    </section>
+    <section id="answer" aria-labelledby="answer-title" hidden>
+      <h1 id="answer-title">누군가의 질문을 기다려요</h1>
+      <p class="intro" id="queue" aria-live="polite">새 질문이 오면 자동으로 보여드릴게요.</p>
+      <div id="task" hidden>
+        <p id="incoming" dir="auto" aria-live="polite"></p>
+        <form id="reply-form">
+          <textarea rows="2" aria-label="답장" placeholder="개인정보 없이 따뜻하게 답해 주세요" required></textarea>
+          <div class="controls">
+            <span><svg aria-hidden="true"><use href="#history"/></svg><time id="remaining" role="timer"></time></span>
+            <span class="count">0 / 300</span>
+            <button aria-label="답장 보내기" disabled><svg aria-hidden="true"><use href="#send"/></svg></button>
+          </div>
+        </form>
+        <div class="actions">
+          <button id="report"><svg aria-hidden="true"><use href="#flag"/></svg>질문 신고</button>
+          <button id="skip">다음 질문<svg aria-hidden="true"><use href="#next"/></svg></button>
+        </div>
+      </div>
+      <button class="secondary" id="retry" hidden>다시 연결</button>
+      <p class="hint" id="wait">익명으로 참여해요. 질문 한 개에 한 사람만 답할 수 있어요.</p>
+    </section>
+    <section id="inbox" aria-labelledby="inbox-title" hidden>
+      <h1 id="inbox-title">내 질문</h1>
+      <p class="intro">질문과 답장은 삭제할 때까지 보관해요.<br>이 브라우저의 사이트 데이터를 지우면 다시 열 수 없어요.</p>
+      <p class="hint" id="empty" hidden>아직 보낸 질문이 없어요. <a href="#ask">첫 질문 보내기</a></p>
+      <div id="letters"></div>
+      <div class="pagination" hidden>
+        <button id="prev-page">이전</button>
+        <span id="page"></span>
+        <button id="next-page">다음</button>
+      </div>
+    </section>
+    <noscript>질문과 답장을 주고받으려면 자바스크립트를 켜 주세요.</noscript>
+    <p role="alert" id="error"></p>
+  </main>
+  <p role="status" id="toast"></p>
+  <footer>
+    <span>@ai · 새해 카운트다운</span>
+    <a href="/privacy/">개인정보처리방침</a>
+    <a href="/terms/">이용약관</a>
+  </footer>
+</body>
+</html>
