@@ -10,6 +10,7 @@ const missing = '프리셋을 찾을 수 없거나 공개가 중단됐어요.';
 const invalid = '프리셋 형식을 확인해 주세요.';
 const tooLarge = '공개할 설정은 이미지와 글꼴을 합쳐 1.5MiB까지 올릴 수 있어요.';
 const denied = '처음 공개한 기기의 삭제 키가 필요해요.';
+const conflict = '이미 사용한 작품 주소예요. 새 주소로 다시 공개해 주세요.';
 const headers = {
   'Content-Type': 'application/json; charset=utf-8',
   'Cache-Control': 'private, no-store',
@@ -76,8 +77,14 @@ export async function galleryRequest(request, ctx) {
     if (request.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
       return fail(415, invalid);
     }
-    value = await readUpload(request);
-    if (value instanceof Response) return value;
+    const requested = request.headers.get('X-Preset-Id');
+    const key = request.headers.get('X-Preset-Key');
+    if ((requested !== null || key !== null) && (!isId(requested) || !isId(key) || requested === key)) {
+      return fail(400, invalid);
+    }
+    const text = await readUpload(request);
+    if (text instanceof Response) return text;
+    value = { text, id: requested ?? crypto.randomUUID(), key: key ?? crypto.randomUUID() };
   } else if (action === 'remove') {
     const key = request.headers.get('Authorization')?.match(/^Bearer (\S+)$/i)?.[1];
     if (!isId(key)) return fail(403, denied);
@@ -127,6 +134,7 @@ export class PresetGallery extends DurableObject {
       CREATE TABLE IF NOT EXISTS reports (
         id TEXT REFERENCES presets(id) ON DELETE CASCADE, reporter TEXT, PRIMARY KEY(id, reporter)
       );
+      CREATE TABLE IF NOT EXISTS retired (id TEXT PRIMARY KEY) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS budgets (
         actor TEXT PRIMARY KEY, expires INTEGER, publish INTEGER, report INTEGER, remove INTEGER
       )
@@ -181,19 +189,26 @@ export class PresetGallery extends DurableObject {
     });
   }
 
-  async #publish(text) {
+  async #publish({ text, id, key }) {
     let data;
     try { data = submission(text); } catch { return fail(400, invalid); }
     if (!data) return fail(400, invalid);
     if (data.blocked) return fail(422, '모욕이나 위협이 담긴 문구는 공개할 수 없어요.');
     const { name, look } = data;
-    const key = crypto.randomUUID();
     const owner = await hash('delete:' + key);
-    const id = crypto.randomUUID();
-    const created = Date.now();
-    const document = JSON.stringify({ id, name, created, look });
-    const bytes = encode(document).byteLength;
     return this.storage.transactionSync(() => {
+      const [prior] = this.sql.exec('SELECT owner, hidden, created FROM presets WHERE id = ?', id).toArray();
+      if (prior && (prior.hidden || prior.owner !== owner)) return fail(409, conflict);
+      const created = prior?.created ?? Date.now();
+      const document = JSON.stringify({ id, name, created, look });
+      if (prior) {
+        // Retry after a lost response. Keep the original timestamp, feed order and storage usage.
+        const saved = this.sql.exec('SELECT document FROM bodies WHERE id = ?', id).one();
+        if (saved.document !== document) return fail(409, conflict);
+        return Response.json({ id, key }, { headers });
+      }
+      if (this.sql.exec('SELECT id FROM retired WHERE id = ?', id).toArray().length) return fail(409, conflict);
+      const bytes = encode(document).byteLength;
       const usage = this.storage.kv.get('usage') ?? { bytes: 0, count: 0 };
       // A full gallery refuses new uploads instead of silently breaking old URLs.
       if (usage.bytes + bytes > CAPACITY || usage.count >= 10_000) {
@@ -213,6 +228,8 @@ export class PresetGallery extends DurableObject {
       if (!item) return fail(404, missing);
       if (item.owner !== owner) return fail(403, denied);
       this.sql.exec('DELETE FROM presets WHERE id = ?', id);
+      // A client-chosen UUID must never allow reuse of a previously shared URL.
+      this.sql.exec('INSERT INTO retired VALUES (?)', id);
       const usage = this.storage.kv.get('usage');
       this.storage.kv.put('usage', { count: usage.count - 1, bytes: usage.bytes - item.bytes });
       return ok();

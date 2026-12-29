@@ -196,3 +196,84 @@ test('dropping off the newest 30 does not break a direct link and a full gallery
     assert.equal((await send('GET', '/' + first.id)).status, 200);
   }
 });
+
+const credentials = (id, key) => ({ 'X-Preset-Id': id, 'X-Preset-Key': key });
+
+test('pre-saved publication credentials must be a complete pair of distinct lowercase UUIDs', async t => {
+  const { send } = gallery(t);
+  const id = crypto.randomUUID();
+  const key = crypto.randomUUID();
+  for (const pair of [
+    { 'X-Preset-Id': id }, { 'X-Preset-Key': key }, credentials('', ''), credentials(id, id),
+    credentials('public', key), credentials(id, 'secret'), credentials(id, key.slice(0, 14) + '1' + key.slice(15)),
+    credentials('ABCDABCD' + id.slice(8), key),
+  ]) {
+    const response = await send('POST', '', make(), pair);
+    assert.equal(response.status, 400);
+    assert.equal((await response.text()).includes(key), false);
+  }
+  assert.deepEqual(await (await send('GET')).json(), { items: [] });
+});
+
+test('simultaneous and later retries return one immutable item, even at the storage limit', async t => {
+  const { send, restart, values } = gallery(t);
+  const id = crypto.randomUUID();
+  const key = crypto.randomUUID();
+  const retry = () => send('POST', '', make(), credentials(id, key));
+  const responses = await Promise.all([retry(), retry()]);
+  assert.deepEqual(responses.map(r => r.status).sort(), [200, 201]);
+  for (const response of responses) assert.deepEqual(await response.json(), { id, key });
+  const original = await (await send('GET', '/' + id)).text();
+  const usage = values.get('usage');
+  assert.equal(usage.count, 1);
+  assert.equal(usage.bytes, Buffer.byteLength(original));
+  restart();
+  values.set('usage', { count: 10000, bytes: usage.bytes });
+  const replay = await retry();
+  assert.equal(replay.status, 200);
+  assert.deepEqual(await replay.json(), { id, key });
+  assert.equal(await (await send('GET', '/' + id)).text(), original);
+  assert.equal((await (await send('GET')).json()).items.length, 1);
+  assert.deepEqual(values.get('usage'), { count: 10000, bytes: usage.bytes });
+});
+
+test('different credentials or content, hidden works and retired URLs all return the same conflict', async t => {
+  const { send, publish, restart } = gallery(t);
+  const { id, key } = await publish();
+  const path = '/' + id;
+  const pair = credentials(id, key);
+  const wrong = credentials(id, crypto.randomUUID());
+  const original = await (await send('GET', path)).text();
+  const errors = [];
+  async function conflict(data, headers) {
+    const response = await send('POST', '', data, headers);
+    assert.equal(response.status, 409);
+    errors.push(await response.text());
+  }
+  await conflict(make(), wrong);
+  await conflict(make('같은 그림, 다른 이름'), pair);
+  await conflict(make('우리의 새해', { ...defaultLook(), title: '다른 그림' }), pair);
+  assert.equal(await (await send('GET', path)).text(), original);
+  for (let i = 1; i <= 3; i++) {
+    await send('POST', path + '/report', undefined, { 'CF-Connecting-IP': '198.51.100.' + i });
+  }
+  await conflict(make(), pair);
+  assert.equal((await send('GET', path)).status, 404);
+  assert.equal((await send('DELETE', path, undefined, auth(key))).status, 200);
+  restart();
+  await conflict(make(), pair);
+  await conflict(make(), { ...wrong, 'CF-Connecting-IP': '198.51.100.7' });
+  assert.equal(new Set(errors).size, 1);
+  assert.equal(errors[0].includes(key), false);
+  assert.equal(errors[0].includes(wrong['X-Preset-Key']), false);
+  assert.equal((await send('GET', path)).status, 404);
+});
+
+test('retrying a successful publication still consumes the normal write budget', async t => {
+  const { send } = gallery(t);
+  const pair = credentials(crypto.randomUUID(), crypto.randomUUID());
+  const retry = () => send('POST', '', make(), pair);
+  assert.equal((await retry()).status, 201);
+  for (let i = 1; i < 6; i++) assert.equal((await retry()).status, 200);
+  assert.equal((await retry()).status, 429);
+});
