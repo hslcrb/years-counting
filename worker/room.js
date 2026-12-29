@@ -58,6 +58,9 @@ export function createTables(sql) {
     CREATE TABLE IF NOT EXISTS media (
       id TEXT PRIMARY KEY REFERENCES messages(id) ON DELETE CASCADE, mime TEXT, bytes BLOB
     );
+    CREATE TABLE IF NOT EXISTS reports (
+      id TEXT REFERENCES messages(id) ON DELETE CASCADE, voter TEXT, PRIMARY KEY(id, voter)
+    );
     CREATE TABLE IF NOT EXISTS limits (
       client TEXT PRIMARY KEY, expires INTEGER, counts TEXT
     )
@@ -90,12 +93,25 @@ export function trim(sql, now) {
     RETURNING id`, now - HOUR, MAX_MESSAGES, MAX_IMAGES).toArray();
 }
 
-const quotas = { join: 24, frame: 180, chat: 30, image: 5, media: 240 };
+// Votes are scoped to one message. The voter token is derived server-side and
+// never part of the broadcast or the user's chat pseudonym.
+export function report(sql, id, author, voter, now) {
+  if (!isId(id)) return 'missing';
+  const [row] = sql.exec('SELECT author FROM messages WHERE id = ? AND sent > ?', id, now - HOUR).toArray();
+  if (!row || row.author === author) return 'missing';
+  sql.exec('INSERT OR IGNORE INTO reports (id, voter) VALUES (?, ?)', id, voter);
+  if (sql.exec('SELECT COUNT(*) AS votes FROM reports WHERE id = ?', id).one().votes < 3) return 'hidden';
+  sql.exec('DELETE FROM messages WHERE id = ?', id);
+  return 'removed';
+}
+
+const quotas = { join: 24, publicJoin: 120, frame: 180, chat: 30, image: 5, media: 240, report: 6 };
 
 // A shared per-IP budget survives reconnects, multiple tabs, and hibernation.
 export function consume(sql, client, action, now) {
   const [prior] = sql.exec('SELECT expires, counts FROM limits WHERE client = ?', client).toArray();
-  if (!prior && sql.exec('SELECT COUNT(*) AS n FROM limits').one().n >= 512) return false;
+  // Auto-open adds passive readers. Leave room for short-lived pacing rows.
+  if (!prior && sql.exec('SELECT COUNT(*) AS n FROM limits').one().n >= 2048) return false;
   const active = prior && prior.expires > now;
   const counts = active ? JSON.parse(prior.counts) : {};
   if ((counts[action] ?? 0) >= quotas[action]) return false;
@@ -103,4 +119,22 @@ export function consume(sql, client, action, now) {
   sql.exec('INSERT OR REPLACE INTO limits VALUES (?, ?, ?)',
     client, active ? prior.expires : now + MINUTE, JSON.stringify(counts));
   return true;
+}
+
+// Public rooms accept a short exchange, then replenish at one message per
+// two seconds per network. Reconnecting or rotating identities won't reset it.
+// Store only short-lived fingerprints and timing data, never another text copy.
+export function pace(sql, client, now, textHash, imageHash) {
+  const key = 'pace:' + client;
+  const [prior] = sql.exec('SELECT counts FROM limits WHERE client = ? AND expires > ?', key, now).toArray();
+  const previous = prior ? JSON.parse(prior.counts) : { at: now, tokens: 2, recent: [] };
+  const tokens = Math.min(2, previous.tokens + Math.max(0, now - previous.at) / 2000);
+  const recent = previous.recent.filter(item => item.at > now - 30_000);
+  if (recent.some(item => (imageHash && item.image === imageHash) ||
+      (textHash && item.at > now - 12_000 && item.text === textHash))) return 'repeat';
+  if (tokens < 1) return 'fast';
+  recent.push({ at: now, text: textHash, image: imageHash });
+  sql.exec('INSERT OR REPLACE INTO limits VALUES (?, ?, ?)', key, now + MINUTE,
+    JSON.stringify({ at: now, tokens: tokens - 1, recent }));
+  return 'ok';
 }

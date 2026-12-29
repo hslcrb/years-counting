@@ -1,8 +1,9 @@
 import { DurableObject } from 'cloudflare:workers';
 import { parseAttachment } from './media.js';
+import { compact, isAbusive } from './moderation.js';
 import {
   DAY, HOUR, MINUTE, MAX_FRAME, anonymousUser, chatText, consume, createTables,
-  history, identify, isId, newVideo, playback, remove, save, trim,
+  history, identify, isId, newVideo, pace, playback, remove, report, save, trim,
 } from './room.js';
 
 const missing = '방을 찾을 수 없거나 만료됐어요.';
@@ -65,6 +66,9 @@ export default {
       if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return fail(426, invalid);
       const upgrade = new Request(request);
       upgrade.headers.set('X-Room-Client', client);
+      // Trust only Cloudflare's signal, when available. Never forward a caller's claim.
+      const bot = request.cf?.botManagement;
+      upgrade.headers.set('X-Room-Automated', bot?.verifiedBot || bot?.score === 1 ? '1' : '0');
       const response = await stub.fetch(upgrade);
       if (response.status !== 404 && response.status !== 429) return response;
       // Browsers hide handshake failures. Give the client a usable close code and reason.
@@ -92,6 +96,9 @@ export class CountdownRoom extends DurableObject {
     this.storage = ctx.storage;
     this.kv = ctx.storage.kv;
     this.sql = ctx.storage.sql;
+    // A room may wake with pre-upgrade sockets. Creation counters and unknown
+    // invitations must stay table-free.
+    if (this.kv.get('expires') !== undefined) createTables(this.sql);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"type":"ping"}', '{"type":"pong"}'));
   }
 
@@ -157,15 +164,17 @@ export class CountdownRoom extends DurableObject {
     }
     if (!this.#available(now)) return fail(404, missing);
     const client = request.headers.get('X-Room-Client');
-    if (!await this.#allow(client, 'join', now)) return fail(429, slowDown);
+    const everyone = this.kv.get('expires') === null;
+    if (!await this.#allow(client, everyone ? 'publicJoin' : 'join', now)) return fail(429, slowDown);
     const peers = this.#peers();
-    if (peers.length >= 100 || this.ctx.getWebSockets(client).length >= 10) {
+    if (peers.length >= (everyone ? 512 : 100) || this.ctx.getWebSockets(client).length >= 10) {
       return fail(429, '접속 인원이 가득 찼어요. 잠시 후 다시 시도해 주세요.');
     }
     const [browser, server] = Object.values(new WebSocketPair());
     const self = anonymousUser();
     this.ctx.acceptWebSocket(server, [client]);
-    server.serializeAttachment({ self, client, host: false });
+    const automated = request.headers.get('X-Room-Automated') === '1';
+    server.serializeAttachment({ self, client, host: false, automated });
     const count = peers.length + 1;
     send(server, JSON.stringify({
       type: 'hello', self, count, messages: history(this.sql, now),
@@ -186,10 +195,14 @@ export class CountdownRoom extends DurableObject {
     if (typeof raw !== 'string' || raw.length > MAX_FRAME || new TextEncoder().encode(raw).length > MAX_FRAME) {
       return ws.close(1009, '메시지가 너무 커요.');
     }
-    if (!await this.#allow(client, 'frame', now)) return error(slowDown);
+    if (!await this.#allow(client, 'frame', now)) return ws.close(4029, slowDown);
     const session = ws.deserializeAttachment();
     let data;
     try { data = JSON.parse(raw); } catch { return error(invalid); }
+    const everyone = this.kv.get('expires') === null;
+    if (everyone && session.automated && ['chat', 'report'].includes(data?.type)) {
+      return error('자동화된 연결에서는 공개 채팅에 글을 쓰거나 신고할 수 없어요.');
+    }
     switch (data?.type) {
       case 'ping':
         return send(ws, '{"type":"pong"}');
@@ -217,6 +230,16 @@ export class CountdownRoom extends DurableObject {
         this.kv.put('video', video);
         return this.#broadcast({ type: 'video', video, serverTime: now });
       }
+      case 'report': {
+        if (!everyone || !isId(data.id)) return error(invalid);
+        if (!consume(this.sql, client, 'report', now)) return error(slowDown);
+        const voter = await digest('report:' + data.id + ':' + client);
+        const result = this.storage.transactionSync(() => report(this.sql, data.id, session.self.id, voter, now));
+        if (result === 'missing') return error('이미 사라졌거나 신고할 수 없는 메시지예요.');
+        send(ws, JSON.stringify({ type: 'reported', id: data.id }));
+        if (result === 'removed') this.#broadcast({ type: 'delete', id: data.id });
+        return;
+      }
       case 'delete':
         if (!remove(this.sql, data.id, session)) return error('삭제할 수 없는 메시지예요.');
         return this.#broadcast({ type: 'delete', id: data.id });
@@ -226,9 +249,19 @@ export class CountdownRoom extends DurableObject {
         if (text === null) return error('메시지는 300자까지 보낼 수 있어요.');
         if (!consume(this.sql, session.client, 'chat', now) ||
             (image && !consume(this.sql, session.client, 'image', now))) return error(slowDown);
+        if (isAbusive(text)) return error('다른 사람을 비하하거나 위협하는 표현을 고쳐 주세요.');
         let attachment;
         if (image) {
           try { attachment = parseAttachment(data.image); } catch (cause) { return error(cause.message); }
+        }
+        if (everyone) {
+          const normalized = compact(text);
+          if (!normalized && !image) return error('보이는 글자를 입력해 주세요.');
+          const textHash = normalized ? await digest(client + ':' + normalized) : null;
+          const imageHash = image ? await digest(client + ':' + data.image) : null;
+          const status = pace(this.sql, client, now, textHash, imageHash);
+          if (status === 'repeat') return error('같은 글이나 이미지를 연달아 보낼 수 없어요.');
+          if (status === 'fast') return error('메시지를 너무 빨리 보내고 있어요. 잠시 후 다시 보내 주세요.');
         }
         const message = { id: crypto.randomUUID(), author: session.self, text, at: now, image };
         this.storage.transactionSync(() => save(this.sql, message, attachment));
