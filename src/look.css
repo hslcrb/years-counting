@@ -70,3 +70,9 @@
 @media (min-width:891px) {
   .chatting #sticker-layer { --look-right: var(--rail) }
 }
+#personal-title { width: min(71vw,var(--clock-width)); padding: 0 1%; word-break: keep-all }
+#stage.painted .column:last-child .unit { color: var(--ink-text) }
+@media (max-width:760px) and (orientation:portrait) {
+  #stage.painted #year { max-width: 69vw }
+  #stage.painted #year img { max-width: 27%; object-fit: contain }
+}

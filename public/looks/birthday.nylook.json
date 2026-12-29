@@ -18,41 +18,41 @@
   "stickers": [
     {
       "src": "bow",
-      "x": 15,
-      "y": 25,
-      "size": 16,
+      "x": 9,
+      "y": 23,
+      "size": 14,
       "angle": -16,
       "flip": false
     },
     {
       "src": "cake",
-      "x": 82,
+      "x": 91,
       "y": 23,
-      "size": 18,
+      "size": 15,
       "angle": 14,
       "flip": false
     },
     {
       "src": "heart",
-      "x": 89,
-      "y": 79,
-      "size": 12,
+      "x": 92,
+      "y": 82,
+      "size": 11,
       "angle": 15,
       "flip": false
     },
     {
       "src": "crown",
-      "x": 28,
-      "y": 15,
-      "size": 8,
+      "x": 19,
+      "y": 13,
+      "size": 7,
       "angle": 10,
       "flip": false
     },
     {
       "src": "cherry",
-      "x": 9,
-      "y": 77,
-      "size": 12,
+      "x": 8,
+      "y": 81,
+      "size": 11,
       "angle": -14,
       "flip": false
     }

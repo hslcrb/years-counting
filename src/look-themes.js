@@ -31,8 +31,8 @@ export const themes = [
 
 export function packFor(pack) {
   // Compose in safe bands above and below the board on both tall and wide displays.
-  const layout = [[15, 25, 16, -16], [82, 23, 18, 14], [89, 79, 12, 15],
-    [28, 15, 8, 10], [9, 77, 12, -14]]
+  const layout = [[9, 23, 14, -16], [91, 23, 15, 14], [92, 82, 11, 15],
+    [19, 13, 7, 10], [8, 81, 11, -14]]
   return pack.map((src, i) => {
     const [x, y, size, angle] = layout[i]
     return { src, x, y, size, angle, flip: false }

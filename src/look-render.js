@@ -75,7 +75,8 @@ export function createRenderer() {
   return function draw(next, face) {
     const last = look
     look = next
-    if (fontFace !== face) {
+    const fontChanged = fontFace !== face
+    if (fontChanged) {
       if (fontFace) document.fonts.delete(fontFace)
       if (face) document.fonts.add(face)
       fontFace = face
@@ -104,7 +105,7 @@ export function createRenderer() {
       greeting.classList.toggle('personal', look.greeting !== originals.greeting || look.font !== 'default')
       greeting.style.removeProperty('font-size')
     }
-    if (last?.title !== look.title || last?.logo !== look.logo || last?.font !== look.font || !last) {
+    if (last?.title !== look.title || last?.logo !== look.logo || last?.font !== look.font || fontChanged || !last) {
       stage.dataset.font = look.font
       letter()
       refit()
