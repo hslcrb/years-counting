@@ -1,4 +1,5 @@
 // rhee.countdown.look v1. The public format is described in /looks/v1.schema.json.
+import { validateTuning } from './look-tuning.js'
 import { inspectImage } from '../worker/media.js'
 
 const MiB = 1024 ** 2
@@ -130,7 +131,8 @@ function checkAsset(src, kind) {
 
 export function validateLook(input) {
   const defaults = defaultLook()
-  fields(input, Object.keys(defaults))
+  const hasTuning = input != null && Object.hasOwn(input, 'tuning')
+  fields(input, [...Object.keys(defaults), ...(hasTuning ? ['tuning'] : [])])
   check(input.format === defaults.format && input.version === defaults.version, '지원하지 않는 꾸미기 파일 버전이에요.')
   const { title, brand, greeting, font, customFont, logo, background, colors, effects, stickers } = input
   label(title, 80)
@@ -164,20 +166,29 @@ export function validateLook(input) {
   check(Array.isArray(stickers) && stickers.length <= 32, '스티커는 32개까지 붙일 수 있어요.')
   const layers = []
   for (const item of stickers) {
-    fields(item, ['src', 'x', 'y', 'size', 'angle', 'flip'])
+    const lettering = item?.src === 'text'
+    const opacity = item != null && Object.hasOwn(item, 'opacity')
+    fields(item, ['src', 'x', 'y', 'size', 'angle', 'flip', ...(lettering ? ['text', 'color'] : []),
+      ...(opacity ? ['opacity'] : [])])
     const { src, x, y, size, angle, flip } = item
-    if (!names.includes(src)) asset(src, 'image')
+    if (lettering) {
+      label(item.text, 24)
+      check(typeof item.color === 'string' && /^#[a-fA-F0-9]{6}$/.test(item.color))
+    } else if (!names.includes(src)) asset(src, 'image')
+    if (opacity) range(item.opacity, 5, 100)
     range(x, 0, 100)
     range(y, 0, 100)
     range(size, 3, 45)
     range(angle, -180, 180)
     check(typeof flip === 'boolean')
-    layers.push({ src, x, y, size, angle, flip })
+    layers.push({ src, x, y, size, angle, flip,
+      ...(lettering ? { text: item.text, color: item.color } : {}), ...(opacity ? { opacity: item.opacity } : {}) })
   }
   // Rebuild from permitted fields only. Imported data never becomes HTML or CSS.
   const result = { ...defaults, title, brand, greeting, font, customFont, logo, background,
     colors: palette, effects, stickers: layers }
-  if (total > MAX_FILE_BYTES - 16384) checkSize(JSON.stringify(result))
+  if (hasTuning) result.tuning = validateTuning(input.tuning)
+  if (total > MAX_FILE_BYTES - 65536) checkSize(JSON.stringify(result))
   return result
 }
 

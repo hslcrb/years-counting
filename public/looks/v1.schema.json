@@ -29,6 +29,7 @@
       }
     },
     "effects": { "enum": ["fireworks", "stars", "off"], "default": "fireworks" },
+    "tuning": { "$ref": "#/$defs/tuning" },
     "stickers": {
       "type": "array", "default": [], "maxItems": 32,
       "description": "첫 항목부터 마지막 항목 순서로 겹칩니다.",
@@ -40,21 +41,63 @@
           "src": {
             "anyOf": [
               { "enum": ["bow", "spark", "heart", "clover", "cherry", "crown", "planet", "flower", "tape", "cake", "butterfly", "frog"] },
-              { "$ref": "#/$defs/image" }
+              { "$ref": "#/$defs/image" },
+              { "const": "text" }
             ]
           },
           "x": { "type": "number", "minimum": 0, "maximum": 100, "description": "왼쪽부터 잰 스티커 중심의 가로 위치 (화면 너비의 %)" },
           "y": { "type": "number", "minimum": 0, "maximum": 100, "description": "위에서 잰 스티커 중심의 세로 위치 (화면 높이의 %)" },
           "size": { "type": "number", "minimum": 3, "maximum": 45, "description": "정사각형 스티커 틀의 한 변 (화면의 짧은 변에 대한 %)" },
           "angle": { "type": "number", "minimum": -180, "maximum": 180, "description": "시계 방향 회전 각도 (도)" },
+          "opacity": { "type": "number", "minimum": 5, "maximum": 100, "default": 100 },
+          "text": { "$ref": "#/$defs/label", "maxLength": 24 },
+          "color": { "$ref": "#/$defs/color" },
           "flip": { "type": "boolean", "description": "좌우 반전" }
-        }
+        },
+        "if": { "properties": { "src": { "const": "text" } } },
+        "then": { "required": ["text", "color"] },
+        "else": { "properties": { "text": false, "color": false } }
       }
     }
   },
   "if": { "properties": { "font": { "const": "custom" } } },
   "then": { "properties": { "customFont": { "$ref": "#/$defs/fontFile" } } },
   "$defs": {
+    "tuning": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "radius": { "type": "number", "minimum": 0, "maximum": 50, "default": 10.5, "description": "모서리 둥글기 (%)" },
+        "outline": { "type": "number", "minimum": 0, "maximum": 6, "default": 0, "description": "테두리 두께 (px)" },
+        "fold": { "type": "number", "minimum": 0, "maximum": 100, "default": 100, "description": "접힌 선 농도 (%)" },
+        "cardOpacity": { "type": "number", "minimum": 30, "maximum": 100, "default": 100, "description": "카드 불투명도 (%)" },
+        "gap": { "type": "number", "minimum": 30, "maximum": 155, "default": 100, "description": "카드 간격 (%)" },
+        "boardScale": { "type": "number", "minimum": 50, "maximum": 104, "default": 100, "description": "시계 크기 (%)" },
+        "boardY": { "type": "number", "minimum": -18, "maximum": 18, "default": 0, "description": "시계 상하 이동 (%)" },
+        "boardAngle": { "type": "number", "minimum": -6, "maximum": 6, "default": 0, "description": "시계 기울기 (°)" },
+        "digitScale": { "type": "number", "minimum": 55, "maximum": 105, "default": 100, "description": "숫자 크기 (%)" },
+        "weight": { "type": "number", "minimum": 300, "maximum": 900, "default": 690, "description": "숫자 굵기" },
+        "glow": { "type": "number", "minimum": 0, "maximum": 22, "default": 0, "description": "숫자 빛 번짐 (px)" },
+        "titleScale": { "type": "number", "minimum": 35, "maximum": 120, "default": 100, "description": "제목 크기 (%)" },
+        "titleX": { "type": "number", "minimum": -30, "maximum": 30, "default": 0, "description": "제목 좌우 이동 (%)" },
+        "titleY": { "type": "number", "minimum": -35, "maximum": 35, "default": 0, "description": "제목 상하 이동 (%)" },
+        "titleAngle": { "type": "number", "minimum": -18, "maximum": 18, "default": 0, "description": "제목 회전 (°)" },
+        "tracking": { "type": "number", "minimum": -10, "maximum": 18, "default": -4.5, "description": "제목 자간 (%)" },
+        "photoOpacity": { "type": "number", "minimum": 0, "maximum": 100, "default": 78, "description": "사진 불투명도 (%)" },
+        "photoZoom": { "type": "number", "minimum": 100, "maximum": 200, "default": 100, "description": "사진 확대 (%)" },
+        "photoX": { "type": "number", "minimum": 0, "maximum": 100, "default": 50, "description": "사진 가로 초점 (%)" },
+        "photoY": { "type": "number", "minimum": 0, "maximum": 100, "default": 50, "description": "사진 세로 초점 (%)" },
+        "blur": { "type": "number", "minimum": 0, "maximum": 22, "default": 0, "description": "사진 흐림 (px)" },
+        "saturation": { "type": "number", "minimum": 0, "maximum": 200, "default": 100, "description": "사진 채도 (%)" },
+        "fxOpacity": { "type": "number", "minimum": 0, "maximum": 100, "default": 100, "description": "하늘 효과 농도 (%)" },
+        "fxHue": { "type": "number", "minimum": -180, "maximum": 180, "default": 0, "description": "하늘 효과 색상 (°)" },
+        "vignette": { "type": "number", "minimum": 0, "maximum": 100, "default": 0, "description": "가장자리 어둡게 (%)" },
+        "surface": { "enum": ["flip","flat","wire","clear"], "default": "flip", "description": "카드 질감" },
+        "layout": { "enum": ["straight","arch","zigzag"], "default": "straight", "description": "카드 배열" },
+        "marks": { "enum": ["all","units","none"], "default": "all", "description": "표시할 기호" },
+        "pattern": { "enum": ["off","dots","grid","stripe"], "default": "off", "description": "배경 무늬" }
+      }
+    },
     "label": { "type": "string", "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u202a-\\u202e\\u2066-\\u2069\\ud800-\\udfff]*$" },
     "color": { "type": "string", "pattern": "^#[a-fA-F0-9]{6}$" },
     "image": {
