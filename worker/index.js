@@ -1,4 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
+import { galleryRequest } from './gallery.js';
+export { PresetGallery } from './gallery.js';
 import { parseAttachment } from './media.js';
 import { compact, isAbusive } from './moderation.js';
 import {
@@ -48,6 +50,7 @@ export default {
   async fetch(request, env, ctx) {
     const { origin, pathname } = new URL(request.url);
     if (!pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+    if (pathname === '/api/presets' || pathname.startsWith('/api/presets/')) return galleryRequest(request, ctx);
 
     const match = /^\/api\/rooms\/([^/]+)\/(socket|media\/([^/]+))$/.exec(pathname);
     const [, room, action, mediaId] = match ?? [];

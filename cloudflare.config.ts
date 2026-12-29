@@ -9,6 +9,7 @@ export default defineConfig({
     assets: { runWorkerFirst: ['/api/*'] },
     exports: {
       CountdownRoom: exports.durableObject({ storage: 'sqlite' }),
+      PresetGallery: exports.durableObject({ storage: 'sqlite' }),
     },
     env: {
       ASSETS: bindings.assets(),
