@@ -50,7 +50,7 @@ function populate() {
 function framePreview(panel, stage) {
   const layer = find('#sticker-layer')
   function fit() {
-    if (panel.hidden) {
+    if (panel.hidden || panel.classList.contains('enlarged')) {
       stage.style.removeProperty('transform')
       layer.style.cssText = ''
       return
@@ -106,7 +106,7 @@ export function setupLooks() {
     onChange: items => change({ stickers: items }),
     onSelect(index) {
       active = index
-      if (active !== -1) tab('stickers')
+      if (active !== -1 && find('[data-pane=stickers]').hidden) tab('stickers')
       selection()
     },
   })
@@ -292,7 +292,9 @@ export function setupLooks() {
 
   function edit(open) {
     if (busy) return
-    if (open && document.body.classList.contains('chatting')) find('#chat-close').click()
+    // Leave the public socket and any unfinished chat draft intact while editing.
+    document.body.classList.toggle('chatting', !open && !find('#chat').hidden)
+    enlarge(false)
     panel.hidden = !open
     stage.inert = open
     document.body.classList.toggle('designing', open)
@@ -303,7 +305,15 @@ export function setupLooks() {
     else launcher.focus({ preventScroll: true })
   }
 
+  function enlarge(enabled) {
+    const button = find('#look-focus')
+    panel.classList.toggle('enlarged', enabled)
+    button.setAttribute('aria-pressed', enabled)
+    button.ariaLabel = button.title = enabled ? '도구 열기' : '크게 편집'
+    fit()
+  }
   launcher.onclick = () => edit(true)
+  find('#look-focus').onclick = () => enlarge(!panel.classList.contains('enlarged'))
   find('#look-done').onclick = () => edit(false)
   panel.addEventListener('click', event => {
     const button = event.target.closest('button')
@@ -353,7 +363,10 @@ export function setupLooks() {
   }
   document.addEventListener('keydown', event => {
     if (panel.hidden || busy || event.isComposing) return
-    if (event.key === 'Escape') edit(false)
+    if (event.key === 'Escape') {
+      if (panel.classList.contains('enlarged')) enlarge(false)
+      else edit(false)
+    }
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z' && !event.target.closest('input')) {
       event.preventDefault()
       if (event.shiftKey) travel(future, past)

@@ -169,3 +169,26 @@ body.designing {
 @media (prefers-reduced-motion: reduce) {
   #sticker-sheet img { transition: none }
 }
+.designing #chat { display: none }
+#look-editor #look-focus { padding: 0 7px; min-height: 32px; border: 0; margin-left: auto; background: #f0f2fa }
+#look-editor #look-done { margin-left: 0 }
+#look-focus span { display: none }
+#look-editor.enlarged {
+  inset: max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) auto auto;
+  width: auto; height: auto; border-radius: 50px; display: block;
+  padding: 0; box-shadow: 0 2px 15px #1115;
+}
+#look-editor.enlarged > :not(.studio-head,#look-feedback),
+#look-editor.enlarged :is(h2,#look-status) { display: none }
+#look-editor.enlarged #look-focus span { display: inline }
+#look-editor.enlarged .studio-head { padding: 5px; gap: 6px }
+#look-editor.enlarged #look-focus { background: none; padding: 0 8px }
+#look-editor.enlarged #look-feedback:not(:empty) {
+  position: fixed; bottom: 3%; left: 10%; width: 80%; text-align: center; border-radius: 20px;
+}
+@media (max-width:365px), (orientation:landscape) and (max-width:660px) {
+  .studio-head { gap: 6px }
+  #look-editor h2 { font-size: 16px }
+  #look-status { font-size: 11px }
+  #look-editor #look-done { padding: 0 10px }
+}

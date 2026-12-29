@@ -2,6 +2,10 @@
   <div class="studio-head">
     <h2>화면 꾸미기</h2>
     <span id="look-status">이 기기에만 저장</span>
+    <button id="look-focus" aria-label="크게 편집" title="크게 편집" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg>
+      <span>도구 열기</span>
+    </button>
     <button id="look-done" class="primary">완료</button>
   </div>
   <div class="studio-tabs" role="group" aria-label="편집 도구">
@@ -51,7 +55,7 @@
     </section>
     <section data-pane="type" hidden>
       <label for="look-title">연도 대신 쓸 문구</label>
-      <input id="look-title" data-field="title" type="text" maxlength="80" autocomplete="off" placeholder="비워 두면 올해 목표 연도">
+      <input id="look-title" data-field="title" type="text" maxlength="80" autocomplete="off" placeholder="비워 두면 원래 연도">
       <p class="hint">예를 들어 “20살 생일 축하한다 얘들아 ㅋ”</p>
       <div class="upload">
         <button data-browse="load-logo">로고 이미지 · GIF 넣기</button>

@@ -1,4 +1,3 @@
-import { setupLooks } from './look-editor.js'
 import { setupLive } from './live.js'
 import { setupControls } from './controls.js'
 import { setupSky } from './sky.js'
@@ -7,6 +6,7 @@ import { createBoard } from './cards.js'
 import { getState } from './clock.js'
 import './style.css'
 import './live.css'
+import { setupLooks } from './look-editor.js'
 
 const find = selector => document.querySelector(selector)
 const reduce = matchMedia('(prefers-reduced-motion: reduce)')
@@ -106,7 +106,7 @@ preview.addEventListener('click', () => {
   render()
 })
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && simulating) {
+  if (e.key === 'Escape' && simulating && !document.body.classList.contains('designing')) {
     previewStart = null
     render()
   }
