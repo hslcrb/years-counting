@@ -127,14 +127,14 @@ export function consume(sql, client, action, now) {
 export function pace(sql, client, now, textHash, imageHash) {
   const key = 'pace:' + client;
   const [prior] = sql.exec('SELECT counts FROM limits WHERE client = ? AND expires > ?', key, now).toArray();
-  const previous = prior ? JSON.parse(prior.counts) : { at: now, tokens: 2, recent: [] };
-  const tokens = Math.min(2, previous.tokens + Math.max(0, now - previous.at) / 2000);
+  const previous = prior ? JSON.parse(prior.counts) : { at: now, credit: 4000, recent: [] };
+  const credit = Math.min(4000, previous.credit + Math.max(0, now - previous.at));
   const recent = previous.recent.filter(item => item.at > now - 30_000);
   if (recent.some(item => (imageHash && item.image === imageHash) ||
       (textHash && item.at > now - 12_000 && item.text === textHash))) return 'repeat';
-  if (tokens < 1) return 'fast';
+  if (credit < 2000) return 'fast';
   recent.push({ at: now, text: textHash, image: imageHash });
   sql.exec('INSERT OR REPLACE INTO limits VALUES (?, ?, ?)', key, now + MINUTE,
-    JSON.stringify({ at: now, tokens: tokens - 1, recent }));
+    JSON.stringify({ at: now, credit: credit - 2000, recent }));
   return 'ok';
 }
