@@ -1,3 +1,4 @@
+import { setupControls } from './controls.js'
 import { setupSky } from './sky.js'
 import gsap from 'gsap'
 import { createBoard } from './cards.js'
@@ -7,6 +8,7 @@ import './style.css'
 const find = selector => document.querySelector(selector)
 const reduce = matchMedia('(prefers-reduced-motion: reduce)')
 const setSky = setupSky(reduce)
+const audio = setupControls()
 const board = find('#board')
 const drawTime = createBoard(board)
 const preview = find('#preview')
@@ -39,6 +41,7 @@ function changeScene(state) {
   const entering = !phase
   phase = state.phase
   setSky(phase)
+  if (phase === 'celebrate') audio.celebrate()
   simulating = state.preview
   lastSecond = undefined
   if (!simulating) previewStart = null
@@ -74,12 +77,16 @@ function render() {
   if (phase !== state.phase || simulating !== state.preview) changeScene(state)
   const { remaining } = state
   if (phase === 'countdown') {
+    const seconds = Math.floor(remaining / 1000)
+    if (lastSecond !== undefined && lastSecond !== seconds) audio.tick(false)
+    lastSecond = seconds
     drawTime(remaining, !reduce.matches)
   } else if (phase === 'final') {
     fraction.textContent = String(remaining % 1000).padStart(3, '0')
     const second = Math.ceil(remaining / 1000)
     if (second === lastSecond) return
     lastSecond = second
+    audio.tick(true)
     last.textContent = second
     if (!reduce.matches) {
       gsap.fromTo(last, { yPercent: -55, scale: 1.25, rotationX: 65, opacity: .15 },
