@@ -260,7 +260,7 @@ export function setupLive() {
     button.onclick = () => choose(button.dataset.camera)
   })
   document.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return
+    if (event.key !== 'Escape' || body.classList.contains('designing') || document.querySelector('dialog[open]')) return
     if (room === 'public') leave()
     else if (room) toggleChat(panel.hidden)
   })

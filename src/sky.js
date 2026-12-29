@@ -86,7 +86,8 @@ function exposure(ctx, random, x, y, size, palette, power) {
   ctx.restore()
 }
 
-function paintNight(ctx, w, h) {
+function paintNight(ctx, w, h, mode) {
+  if (mode === 'off') return
   const rand = randomStream()
   const small = w < 760 && w < h
   const r = Math.min(.18*w,.28*h)
@@ -102,6 +103,7 @@ function paintNight(ctx, w, h) {
       ctx.fillRect(x-.45,y-4,.9,8)
     }
   }
+  if (mode === 'stars') return
   if (small) {
     exposure(ctx,rand,w*.095,h*.21,r*1.45,blue,.94)
     exposure(ctx,rand,w*.91,h*.25,r*1.22,violet,.9)
@@ -128,6 +130,7 @@ export function setupSky(reduce) {
   let active = []
   let nextBurst = 0
   let celebration = false
+  let mode = 'fireworks'
 
   function resize() {
     width = stars.canvas.clientWidth
@@ -138,12 +141,12 @@ export function setupSky(reduce) {
       ctx.canvas.height = Math.max(1, Math.round(height*scale))
       ctx.scale(scale,scale)
     }
-    paintNight(stars,width,height)
+    paintNight(stars,width,height,mode)
     effects.globalCompositeOperation = 'lighter'
   }
 
   function launch(x, y, scale = 1) {
-    if (reduce.matches) return
+    if (reduce.matches || mode !== 'fireworks') return
     const radius = Math.min(width*.25,height*.26)*scale
     const shell = {
       x, y, age: 0, palette: [blue,violet,silver][Math.floor(Math.random()*3)],
@@ -193,7 +196,7 @@ export function setupSky(reduce) {
   }
 
   function motion() {
-    if (reduce.matches) {
+    if (reduce.matches || mode !== 'fireworks') {
       active = []
       paint()
       gsap.ticker.remove(auto)
@@ -211,9 +214,15 @@ export function setupSky(reduce) {
     if (stars.canvas.clientWidth !== width || stars.canvas.clientHeight !== height) resize()
   }).observe(stars.canvas)
   motion()
+  document.addEventListener('look-effects', ({ detail }) => {
+    if (detail === mode) return
+    mode = detail
+    resize()
+    motion()
+  })
   reduce.addEventListener('change',motion)
   document.addEventListener('click', e => {
-    if (!e.target.closest('button, a, aside, dialog, #theater')) launch(e.pageX,e.pageY)
+    if (!document.body.classList.contains('designing') && !e.target.closest('button, a, aside, dialog, #theater')) launch(e.pageX,e.pageY)
   })
   return phase => {
     celebration = phase === 'celebrate'

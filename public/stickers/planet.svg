@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="ring" x1=".08" y1=".9" x2=".8" y2=".2">
+      <stop stop-color="#8194fc"/><stop offset=".22" stop-color="#97f7ff"/><stop offset=".39" stop-color="#f8fcff"/>
+      <stop offset=".6" stop-color="#ffacdd"/><stop offset=".81" stop-color="#d3b1ff"/><stop offset="1" stop-color="#99f2ff"/>
+    </linearGradient>
+    <radialGradient id="sphere" cx=".34" cy=".24" r=".8">
+      <stop stop-color="#fff4fb"/><stop offset=".2" stop-color="#e3c9ff"/><stop offset=".52" stop-color="#b48dff"/>
+      <stop offset=".74" stop-color="#9051f4"/><stop offset=".9" stop-color="#6030c9"/><stop offset="1" stop-color="#abbaff"/>
+    </radialGradient>
+    <path id="orbit" d="M-76 0a76 21 0 1 0 152 0 76 21 0 1 0-152 0M-61 0a61 8 0 1 1 122 0A61 8 0 1 1-61 0"/>
+    <clipPath id="ball"><circle r="51"/></clipPath>
+    <clipPath id="near"><path d="M-80 0H80V32H-80Z"/></clipPath>
+    <path id="spark" d="M0-15Q2-1 12 0 1 1 0 15-1 1-12 0-1-1 0-15Z"/>
+  </defs>
+  <g transform="translate(80 80) rotate(-25)">
+    <g stroke="#fff" stroke-width="10"><use href="#orbit"/><circle r="52"/></g>
+    <use href="#orbit" fill="url(#ring)" stroke="#6541b5" stroke-width="2"/>
+    <circle r="52" fill="url(#sphere)" stroke="#5e36b2" stroke-width="2"/>
+    <g clip-path="url(#ball)">
+      <path d="M-54-25Q4-15 51-26M-54 35Q4 45 51 32" stroke="#addaff" stroke-width="5" opacity=".48"/>
+      <path d="M-54-15Q2-9 51-19M-54 29Q4 37 51 25" stroke="#fff8ff" stroke-width="2" opacity=".56"/>
+      <path d="M-42-11q6-24 31-29" stroke="#fff" stroke-width="7"/>
+      <circle cx="2" cy="-41" r="3" fill="white"/>
+      <path d="M-50 13Q0 34 50 12" stroke="#5016af" stroke-width="12" opacity=".34"/>
+    </g>
+    <g clip-path="url(#near)"><use href="#orbit" fill="url(#ring)" stroke="#6541b5" stroke-width="2"/></g>
+    <path d="M-61 8q21 10 75 8" stroke="#fff" stroke-width="3.5"/>
+  </g>
+  <use href="#spark" x="31" y="35" fill="#fff7ad" stroke="#fffdf6" stroke-width="3.8"/>
+  <use href="#spark" x="134" y="124" fill="#ffb6ee" stroke="#fff" stroke-width="4"/>
+  <use href="#spark" x="100" y="50" fill="#fff"/>
+</svg>

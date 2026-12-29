@@ -1,0 +1,60 @@
+{
+  "format": "rhee.countdown.look",
+  "version": 1,
+  "title": "20살 생일 축하한다 얘들아 ㅋ",
+  "brand": "우리의 스무 살",
+  "greeting": "우리 앞으로도 매일 행복하자!",
+  "font": "rounded",
+  "customFont": null,
+  "logo": null,
+  "background": null,
+  "colors": {
+    "sky": "#ffd5e8",
+    "card": "#fff5f9",
+    "accent": "#ff75ad",
+    "text": "#71123f"
+  },
+  "effects": "stars",
+  "stickers": [
+    {
+      "src": "bow",
+      "x": 9,
+      "y": 23,
+      "size": 14,
+      "angle": -16,
+      "flip": false
+    },
+    {
+      "src": "cake",
+      "x": 91,
+      "y": 23,
+      "size": 15,
+      "angle": 14,
+      "flip": false
+    },
+    {
+      "src": "heart",
+      "x": 92,
+      "y": 82,
+      "size": 11,
+      "angle": 15,
+      "flip": false
+    },
+    {
+      "src": "crown",
+      "x": 19,
+      "y": 13,
+      "size": 7,
+      "angle": 10,
+      "flip": false
+    },
+    {
+      "src": "cherry",
+      "x": 8,
+      "y": 81,
+      "size": 11,
+      "angle": -14,
+      "flip": false
+    }
+  ]
+}

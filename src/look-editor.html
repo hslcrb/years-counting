@@ -1,0 +1,133 @@
+<aside id="look-editor" aria-label="화면 꾸미기" hidden>
+  <div class="studio-head">
+    <h2>화면 꾸미기</h2>
+    <span id="look-status">이 기기에만 저장</span>
+    <button id="look-focus" aria-label="크게 편집" title="크게 편집" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg>
+      <span>도구 열기</span>
+    </button>
+    <button id="look-done" class="primary">완료</button>
+  </div>
+  <div class="studio-tabs" role="group" aria-label="편집 도구">
+    <button data-tab="theme">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0 0 20c1.6 0 2.5-1.5 1.7-3-1.2-2.1-.3-4 2.3-4h2c3 0 4-2 4-4 0-5-4.8-9-10-9Z"/><path stroke-width="3.2" d="M7 13h.01M9 8h.01M14 7h.01M18 10h.01"/></svg>
+      테마
+    </button>
+    <button data-tab="type">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20 9 4h1l6 16M5 14h9M16 11h5m-2.5 0v9"/></svg>
+      글자·로고
+    </button>
+    <button data-tab="stickers">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13v-3a8 8 0 0 0-8-8h-2a9 9 0 0 0-9 9v2a9 9 0 0 0 9 9h2zm-8 8v-4a4 4 0 0 1 4-4h4M7 13q1 2 4 2"/><path stroke-width="2.6" d="M8 9h.1m5 0h.1"/></svg>
+      스티커
+    </button>
+    <button data-tab="files">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7V5a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zm0 2h20"/></svg>
+      파일
+    </button>
+  </div>
+  <div id="look-panes">
+    <section data-pane="theme">
+      <div class="section-caption">
+        <h3>한 번에 꾸미기</h3>
+        <button id="shuffle-look" class="link">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 8h.01m8 8h.01M12 12h.01M16 8h.01M8 16h.01" stroke-width="3"/></svg>랜덤
+        </button>
+      </div>
+      <div class="preset-list"></div>
+      <p class="hint">테마를 바꾸면 색과 기본 스티커가 바뀌어요. 직접 올린 사진과 GIF는 그대로 남아요.</p>
+      <h3>내 색깔</h3>
+      <div id="paints">
+        <label><input type="color" data-color="sky">배경</label>
+        <label><input type="color" data-color="card">카드</label>
+        <label><input type="color" data-color="accent">포인트</label>
+        <label><input type="color" data-color="text">글자</label>
+      </div>
+      <div class="section-caption row-gap">
+        <h3>하늘 효과</h3>
+        <div class="switches"><button data-fx="fireworks">불꽃</button><button data-fx="stars">별빛</button><button data-fx="off">없음</button></div>
+      </div>
+      <div class="upload">
+        <button data-browse="load-background">배경 사진 · GIF 넣기</button>
+        <button class="discard" data-clear="background">삭제</button>
+        <input id="load-background" type="file" accept="image/gif,image/png,image/jpeg,image/webp" hidden>
+      </div>
+    </section>
+    <section data-pane="type" hidden>
+      <label for="look-title">연도 대신 쓸 문구</label>
+      <input id="look-title" data-field="title" type="text" maxlength="80" autocomplete="off" placeholder="비워 두면 원래 연도">
+      <p class="hint">예를 들어 “20살 생일 축하한다 얘들아 ㅋ”</p>
+      <div class="upload">
+        <button data-browse="load-logo">로고 이미지 · GIF 넣기</button>
+        <button class="discard" data-clear="logo">삭제</button>
+        <input id="load-logo" type="file" accept="image/gif,image/png,image/jpeg,image/webp" hidden>
+      </div>
+      <p class="hint" id="logo-tip" hidden>로고를 지우면 입력한 문구가 다시 보여요.</p>
+      <h3>글꼴</h3>
+      <div id="fonts">
+        <button data-font="default">기본</button><button data-font="rounded">주아</button>
+        <button data-font="serif">고운바탕</button><button data-font="mono">Mono</button>
+        <button data-font="custom" hidden>내 글꼴</button>
+      </div>
+      <div class="upload">
+        <button data-browse="load-font">내 글꼴 넣기</button>
+        <button class="discard" data-clear="customFont">삭제</button>
+        <input id="load-font" type="file" accept=".woff2,.woff,.ttf,.otf" hidden>
+      </div>
+      <p class="hint">TTF, OTF, WOFF, WOFF2 · 최대 12MiB</p>
+      <label for="look-brand">왼쪽 위 이름</label>
+      <input id="look-brand" data-field="brand" type="text" maxlength="28" autocomplete="off">
+      <label for="look-greeting">자정에 뜨는 인사</label>
+      <input id="look-greeting" data-field="greeting" type="text" maxlength="64" autocomplete="off">
+      <p class="hint">카운트다운은 서울의 새해 첫날 0시를 기준으로 해요.</p>
+    </section>
+    <section data-pane="stickers" hidden>
+      <div class="section-caption"><h3>스티커 모음</h3><span id="decal-count"></span></div>
+      <div id="sticker-sheet"></div>
+      <div class="upload">
+        <button data-browse="add-sticker">사진 · 움직이는 GIF 붙이기</button>
+        <input id="add-sticker" type="file" multiple accept="image/gif,image/png,image/jpeg,image/webp" hidden>
+      </div>
+      <p class="hint">JPG, PNG, WebP, GIF · 하나당 5MiB까지<br>파일을 끌어 놓거나 클립보드에서 붙여넣어도 돼요.</p>
+      <div class="section-caption">
+        <h3>붙인 스티커</h3><button id="clear-stickers" class="link">모두 떼기</button>
+      </div>
+      <div id="layer-list"></div>
+      <p class="hint" id="move-help">스티커를 붙인 뒤 화면에서 바로 옮겨 보세요.</p>
+      <div id="decal-tools" hidden>
+        <button data-action="smaller">작게</button><button data-action="bigger">크게</button>
+        <button data-action="rotate-left">↶ 왼쪽</button><button data-action="rotate-right">↷ 오른쪽</button>
+        <button data-action="back">맨 뒤로</button><button data-action="front">맨 앞으로</button>
+        <button data-action="flip">좌우 반전</button><button data-action="duplicate">복제</button>
+        <button data-action="delete" class="discard">선택한 스티커 삭제</button>
+      </div>
+    </section>
+    <section data-pane="files" hidden>
+      <div class="file-art" aria-hidden="true">
+        <div class="sheet-back"></div>
+        <div class="sheet-front"><b>.nylook</b><span>JSON</span></div>
+        <img src="/stickers/bow.svg" alt=""><img src="/stickers/spark.svg" alt="">
+      </div>
+      <h3>내 화면을 파일 하나로</h3>
+      <p>글꼴, 배경, 움직이는 GIF까지 파일에 담아요. 브라우저 데이터를 지우거나 기기를 바꿔도 이 파일을 열면 그대로 돌아와요.</p>
+      <button class="primary" id="export-look">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+        파일로 저장
+      </button>
+      <button id="browse-look" data-browse="import-look">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>
+        파일 불러오기
+      </button>
+      <input type="file" id="import-look" accept=".json,application/json" hidden>
+      <p class="hint">설정 파일은 최대 32MiB예요. 다른 사람에게 건넬 때는 사진의 개인정보와 글꼴 사용 권리를 확인하세요.</p>
+      <a href="/looks/" target="_blank" rel="noopener noreferrer">공개 파일 형식 · CC0 ↗</a>
+      <a href="/looks/birthday.nylook.json" download>생일 꾸미기 예시 받기 ↓</a>
+    </section>
+  </div>
+  <div id="look-feedback" aria-live="polite"></div>
+  <div class="studio-foot">
+    <button id="look-undo" aria-label="실행 취소" title="실행 취소"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4 4 10l6 6M4 10h10a6 6 0 0 1 6 6v3"/></svg></button>
+    <button id="look-redo" aria-label="다시 실행" title="다시 실행"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 4 6 6-6 6m6-6H10a6 6 0 0 0-6 6v3"/></svg></button>
+    <button id="look-reset">처음 모습으로</button>
+  </div>
+</aside>

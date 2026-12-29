@@ -6,6 +6,7 @@ import { createBoard } from './cards.js'
 import { getState } from './clock.js'
 import './style.css'
 import './live.css'
+import { setupLooks } from './look-editor.js'
 
 const find = selector => document.querySelector(selector)
 const reduce = matchMedia('(prefers-reduced-motion: reduce)')
@@ -27,6 +28,8 @@ let transition
 
 function setYear(value) {
   year = value
+  document.body.dataset.year = year
+  document.dispatchEvent(new Event('countdown-year'))
   document.title = find('#title').textContent = `${year} 새해 카운트다운`
   const digits = [...String(year)].map(digit => {
     const image = new Image()
@@ -63,7 +66,8 @@ function changeScene(state) {
   const reveal = { opacity: 0, y: 18, duration: .42, ease: 'power3.out', clearProps: 'transform,opacity' }
   transition = gsap.timeline()
   if (phase !== 'final') {
-    transition.from('#year img', { ...reveal, scale: .68, stagger: .045, ease: 'back.out(1.6)' }, 0)
+    const custom = find('#personal-title:not([hidden]), #personal-logo:not([hidden])')
+    transition.from(custom || '#year img', { ...reveal, scale: .68, stagger: .045, ease: 'back.out(1.6)' }, 0)
   }
   if (phase === 'countdown') {
     transition.from('.column', { ...reveal, rotationX: -70, y: 45, stagger: .045 }, entering ? .1 : 0)
@@ -103,7 +107,7 @@ preview.addEventListener('click', () => {
   render()
 })
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && simulating) {
+  if (e.key === 'Escape' && simulating && !document.body.classList.contains('designing')) {
     previewStart = null
     render()
   }
@@ -114,3 +118,4 @@ document.addEventListener('visibilitychange', () => {
 render()
 gsap.ticker.add(render)
 setupLive()
+setupLooks()

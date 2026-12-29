@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="peach" x2=".1" y2="1">
+      <stop stop-color="#ffd2bf"/><stop offset=".37" stop-color="#fff1d9"/><stop offset="1" stop-color="#ffc5c4"/>
+    </linearGradient>
+    <linearGradient id="foil" x1=".02" y1=".7" x2="1" y2=".4">
+      <stop stop-color="#fff" stop-opacity="0"/><stop offset=".21" stop-color="#fff" stop-opacity=".36"/>
+      <stop offset=".31" stop-color="#fff" stop-opacity="0"/><stop offset=".67" stop-color="#fff" stop-opacity="0"/>
+      <stop offset=".79" stop-color="#fff" stop-opacity=".48"/><stop offset=".9" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="gingham" width="22" height="22" patternUnits="userSpaceOnUse">
+      <path d="M0 0h11v22H0z" fill="#ff778d" opacity=".49"/>
+      <path d="M0 0h22v11H0z" fill="#ff6576" opacity=".4"/>
+      <path d="M2 0v22M0 9h22" stroke="#fff" stroke-opacity=".3"/>
+    </pattern>
+    <path id="strip" d="M10 47H150l-6 7 6 6-6 7 6 6-6 7 6 7-6 6 6 7-6 6 6 7H10l6-7-6-6 6-7-6-6 6-7-6-7 6-6-6-7 6-6Z"/>
+    <path id="heart" d="M0 12Q-16 1-11-6q6-8 11 1 8-11 12-1Q15 2 0 12Z"/>
+  </defs>
+  <g transform="translate(80 80) rotate(-16) scale(.94) translate(-80 -80)">
+    <use href="#strip" fill="url(#peach)" stroke="#fffaf6" stroke-width="10"/>
+    <use href="#strip" fill="url(#gingham)" stroke="#e16877" stroke-width="1.8"/>
+    <path d="M26 55h109M26 106h109" stroke="#fffbdb" stroke-dasharray="5 5" stroke-width="2.5"/>
+    <g fill="#ed3860" stroke="#fff7de" stroke-width="3.5">
+      <use href="#heart" transform="translate(41 80) rotate(-10)"/>
+      <use href="#heart" transform="translate(80 80) rotate(7)"/>
+      <use href="#heart" transform="translate(119 80) rotate(-10)"/>
+    </g>
+    <path d="M33 77l2-2m37 2 2-2m37 2 2-2" stroke="#fff5e6" stroke-width="2"/>
+    <use href="#strip" fill="url(#foil)"/>
+  </g>
+</svg>

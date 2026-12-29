@@ -1,0 +1,194 @@
+body.designing {
+  height: 100dvh; overflow: hidden; min-height: 0;
+  background: radial-gradient(circle, #3b4259 1px, transparent 1px) center / 19px 19px, #161a29;
+}
+.designing #stage {
+  transform-origin: left top; overflow: hidden; border-radius: 22px;
+  outline: 1px solid #c0cafa42; box-shadow: 0 18px 68px #04081855;
+}
+.designing #sticker-layer { border-radius: 13px }
+#look-editor {
+  position: fixed; z-index: 6; right: 0; top: 0; height: 100dvh;
+  width: clamp(385px,29vw,465px); max-width: 100vw; color-scheme: light;
+  --gap-x: 23px; --border: #e4e5ec; --accent: #3158ed; --selected: #eef2ff;
+  background: #fff; color: #181d32; box-shadow: -14px 0 36px #0c0c2026;
+  letter-spacing: -.025em; font-size: 15px;
+  display: grid; grid-template-rows: auto auto minmax(0,1fr) auto auto;
+  padding-top: env(safe-area-inset-top);
+}
+#look-editor button {
+  background: #fff; border: 1px solid var(--border); color: #353950;
+  border-radius: 12px; font-size: 14px; font-weight: 590; letter-spacing: -.02em;
+  padding: 0 13px; min-height: 39px; gap: 6px; backdrop-filter: none;
+}
+#look-editor svg { width: 18px; height: 18px; stroke-width: 1.85 }
+#look-editor button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
+#look-editor button:disabled { opacity: .36 }
+#look-editor button[aria-pressed=true] { background: var(--selected); border-color: #6683ff; color: #244aca }
+@media (hover:hover) {
+  #look-editor button:enabled:hover { color: #234cdf; background-color: #f2f5ff }
+  #look-editor #sticker-sheet button:hover img { transform: translateY(-3px) rotate(-8deg) scale(1.13) }
+}
+#look-editor button.primary, #look-editor button.primary:hover {
+  color: white; background: var(--accent); border: 0; box-shadow: 0 3px 6px #1a3de21c;
+}
+#look-editor button.primary:hover { background: #2247d9 }
+#look-editor :is(.studio-head,.studio-tabs,.studio-foot,.section-caption,.upload,.switches,#fonts) { display: flex; align-items: center }
+.studio-head { gap: 10px; padding: 21px var(--gap-x) 18px }
+#look-editor h2 { letter-spacing: -.055em; font-size: 23px; font-weight: 790; margin: 0 }
+#look-status { font-size: 12px; color: #65718d; font-weight: 530 }
+#look-editor #look-done { margin-left: auto; padding: 0 19px; border-radius: 999px; min-height: 36px }
+.studio-tabs { gap: 4px; padding: 0 var(--gap-x) 14px; border-bottom: 1px solid var(--border) }
+#look-editor .studio-tabs button {
+  flex: 1; flex-direction: column; font-size: 13px; gap: 6px;
+  padding: 9px 0; min-height: 60px; border-color: transparent; color: #545d76;
+}
+#look-editor .studio-tabs button[aria-pressed=true] { background-color: #ecf0ff; color: #244be6; font-weight: 720 }
+#look-editor .studio-tabs svg { width: 21px; height: 21px }
+#look-panes {
+  padding: 19px var(--gap-x) 24px; overflow: auto; overscroll-behavior: contain;
+  scrollbar-width: thin; scrollbar-color: #d4d7e3 transparent;
+}
+#look-editor h3, #look-editor [data-pane] > label {
+  display: block; font-size: 16px; font-weight: 710; margin: 24px 0 11px; letter-spacing: -.035em;
+}
+#look-editor [data-pane] > :first-child { margin-top: 0 }
+#look-editor .section-caption { justify-content: space-between; margin: 22px 0 12px }
+#look-editor .section-caption h3 { margin: 0 }
+#look-editor button.link { color: var(--accent); padding: 3px 6px; min-height: 28px; font-size: 13px; border: 0 }
+#look-editor .hint { margin: 9px 0 0; font-size: 13px; line-height: 1.48; color: #686f87; word-break: keep-all; overflow-wrap: anywhere }
+#look-editor .preset-list { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px 9px }
+#look-editor [data-preset] { padding: 0 0 4px; gap: 7px; flex-direction: column; font-size: 13px; border: 0 }
+#look-editor [data-preset][aria-pressed=true] { background: none; color: #1f48d3; font-weight: 750 }
+#look-editor [data-preset] span {
+  width: 100%; position: relative; overflow: hidden; aspect-ratio: 1.53; border-radius: 12px;
+  display: grid; place-items: center; container-type: inline-size;
+  background: radial-gradient(ellipse at 74% 100%,color-mix(in srgb,var(--swatch-accent) 32%, transparent),transparent 87%),var(--swatch-sky);
+  box-shadow: inset 0 0 0 1px #0206150a;
+}
+#look-editor [data-preset][aria-pressed=true] span { outline: 2px solid var(--accent); outline-offset: 2px }
+#look-editor [data-preset] img {
+  position: absolute; width: 40%; top: 4%; right: 4%; transform: rotate(13deg); z-index: 1;
+  filter: drop-shadow(0 2px 3px #11002024);
+}
+#look-editor [data-preset] b {
+  position: absolute; left: 9%; bottom: 15%; color: var(--swatch-text); font-size: 24cqw;
+  letter-spacing: -.055em; font-weight: 840; line-height: 1; transform: rotate(-6deg);
+}
+#paints { display: grid; grid-template-columns: repeat(4,1fr); gap: 9px }
+#paints label { display: grid; gap: 6px; font-size: 13px; font-weight: 590; color: #555c73; text-align: center; cursor: pointer }
+#paints input { width: 100%; height: 38px; padding: 2px; background: #fff; border-radius: 11px; border: 1px solid var(--border); cursor: pointer }
+#paints input::-webkit-color-swatch-wrapper { padding: 0 }
+#paints input::-webkit-color-swatch { border-radius: 8px; border: 1px solid #0001 }
+#paints input::-moz-color-swatch { border-radius: 8px; border: 1px solid #0001 }
+#look-editor .switches { padding: 3px; background: #f0f1f6; border-radius: 11px }
+#look-editor [data-fx] { min-height: 30px; padding: 0 12px; background: transparent; border: 0; border-radius: 8px; font-size: 13px }
+#look-editor [data-fx][aria-pressed=true] { background: #fff; box-shadow: 0 2px 6px #151f4614 }
+#look-editor .upload { gap: 7px; margin-top: 14px }
+#look-editor .upload [data-browse] {
+  min-height: 45px; flex: 1; color: #2448c3; background: #f6f8ff;
+  border: 1px dashed #a7b5f4;
+}
+#look-editor .upload [data-browse]::before { content: '+'; font-size: 20px; font-weight: 400; line-height: 1 }
+#look-editor .discard { color: #bb2346; min-height: 43px }
+#look-editor input[type=text] {
+  width: 100%; padding: 0 13px; height: 46px; font: inherit; font-size: 16px; letter-spacing: -.025em;
+  color: #171b30; background: white; border: 1px solid #cfd4e0; border-radius: 11px;
+}
+#look-editor input:focus { outline: 2px solid #4b73ff; outline-offset: 0 }
+#look-editor input::placeholder { font-size: 14px; color: #757d93 }
+#fonts { gap: 6px; flex-wrap: wrap }
+#look-editor #fonts button { padding: 0 10px; flex: 1; white-space: nowrap; font-size: 15px }
+#fonts [data-font=serif] { font-family: 'Gowun Batang',serif }
+#fonts [data-font=rounded] { font-family: Jua,sans-serif }
+#fonts [data-font=mono] { font-family: monospace }
+#fonts [data-font=custom] { font-family: MyCountdown, sans-serif }
+#decal-count { color: #747c90; font-size: 13px; font-weight: 600 }
+#sticker-sheet { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 6px; padding: 8px; background: #f2f3fb; border-radius: 16px }
+#look-editor #sticker-sheet button { aspect-ratio: 1; padding: 6px; border: 0; background: transparent }
+#sticker-sheet img { object-fit: contain; width: 100%; height: 100%; filter: drop-shadow(0 2px 2px #09072e29); transition: transform .18s }
+#layer-list { display: flex; gap: 7px; overflow-x: auto; scrollbar-width: thin; padding: 2px 2px 6px }
+#layer-list:empty { display: none }
+#look-editor [data-layer] { flex: none; width: 48px; height: 48px; padding: 5px }
+#layer-list img { width: 100%; height: 100%; object-fit: contain }
+#decal-tools { margin-top: 13px; display: grid; gap: 7px; grid-template-columns: repeat(4,1fr) }
+#look-editor [data-action] { padding: 0; font-size: 13px; min-height: 36px }
+#decal-tools .discard { grid-column: 1/-1 }
+.file-art {
+  position: relative; height: 160px; overflow: hidden; border-radius: 17px;
+  background: radial-gradient(#7a79c51c 1.5px, transparent 1.5px) center / 13px 13px,linear-gradient(140deg,#e5ecff,#f2edff);
+}
+.file-art div { position: absolute; width: 95px; height: 115px; left: calc(50% - 47px); top: 20px; border-radius: 14px; box-shadow: 0 7px 18px #26296522 }
+.sheet-back { background: #4366ff; transform: rotate(-16deg) }
+.file-art .sheet-front { background: #fff; transform: rotate(9deg); display: flex; flex-direction: column; padding: 14px; justify-content: end }
+.file-art b { font-weight: 850; letter-spacing: -.055em; font-size: 19px; color: #274bea }
+.file-art span { font-weight: 650; font-size: 11px; color: #777d94 }
+.file-art img { position: absolute; width: 71px; left: calc(50% + 12px); top: 5px; transform: rotate(10deg) }
+.file-art img:last-child { width: 58px; left: calc(50% - 91px); top: 85px }
+#look-editor [data-pane=files] h3 { font-size: 22px; margin: 20px 0 8px }
+[data-pane=files] p { margin: 0; color: #51566f; line-height: 1.55; word-break: keep-all }
+#look-editor [data-pane=files] button { width: 100%; margin: 8px 0 0; min-height: 48px; font-size: 15px }
+#look-editor #export-look { margin-top: 20px }
+[data-pane=files] a { display: block; font-size: 14px; text-decoration: none; color: #2d53d7; width: fit-content; margin-top: 18px }
+[data-pane=files] a:hover { text-decoration: underline }
+#look-feedback:not(:empty) { padding: 10px var(--gap-x); font-size: 14px; line-height: 1.35; background: #ecf2ff; color: #2447ac }
+#look-feedback.warning:not(:empty) { background: #fff0ef; color: #ac263c }
+.studio-foot { gap: 6px; padding: 12px var(--gap-x) max(12px,env(safe-area-inset-bottom)); border-top: 1px solid var(--border) }
+#look-editor .studio-foot button { width: 38px; padding: 0; min-height: 36px }
+#look-editor #look-reset { width: auto; border: 0; margin-left: auto; font-size: 13px; color: #60667f }
+@media (max-width:860px) and (orientation:portrait) {
+  #look-editor { top: auto; bottom: 0; width: 100vw; height: 52dvh; --gap-x: 17px; padding-top: 0; border-radius: 21px 21px 0 0 }
+  .studio-head { padding: 10px var(--gap-x) 8px }
+  #look-editor h2 { font-size: 19px }
+  #look-editor #look-done { min-height: 32px; padding: 0 15px }
+  .studio-tabs { padding-bottom: 8px }
+  #look-editor .studio-tabs button { flex-direction: row; gap: 4px; min-height: 32px; padding: 3px 0; font-size: 12px }
+  #look-editor .studio-tabs svg { width: 16px; height: 16px }
+  #look-panes { padding: 9px var(--gap-x) 16px }
+  #look-editor #sticker-sheet { grid-template-columns: repeat(6,minmax(0,1fr)); gap: 4px; padding: 6px }
+  #look-editor #sticker-sheet button { padding: 3px }
+  #look-editor .section-caption { margin-bottom: 7px }
+  #look-editor [data-preset] span { aspect-ratio: 1.87 }
+  #look-editor .preset-list { gap: 8px }
+  .studio-foot { padding: 5px var(--gap-x) max(6px,env(safe-area-inset-bottom)) }
+  #look-editor .studio-foot button { min-height: 30px; width: 33px }
+  .file-art { height: 88px }
+  .file-art div, .file-art img { scale: .67; translate: 0 -34px }
+}
+@media (max-height:575px) and (orientation:landscape) {
+  #look-editor { width: min(355px, 53vw); --gap-x: 12px }
+  .studio-head, .studio-foot { padding: 5px var(--gap-x) }
+  #look-editor h2 { font-size: 17px }
+  #look-editor #look-done { padding: 0 10px; min-height: 32px }
+  .studio-tabs { padding-bottom: 4px }
+  #look-editor .studio-tabs button { flex-direction: row; padding: 0; min-height: 32px; font-size: 12px }
+  .studio-tabs button svg { display: none }
+  #look-editor .studio-foot button { min-height: 28px }
+  #look-panes { padding: 10px var(--gap-x) }
+}
+@media (prefers-reduced-motion: reduce) {
+  #sticker-sheet img { transition: none }
+}
+.designing #chat { display: none }
+#look-editor #look-focus { padding: 0 7px; min-height: 32px; border: 0; margin-left: auto; background: #f0f2fa }
+#look-editor #look-done { margin-left: 0 }
+#look-focus span { display: none }
+#look-editor.enlarged {
+  inset: max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) auto auto;
+  width: auto; height: auto; border-radius: 50px; display: block;
+  padding: 0; box-shadow: 0 2px 15px #1115;
+}
+#look-editor.enlarged > :not(.studio-head,#look-feedback),
+#look-editor.enlarged :is(h2,#look-status) { display: none }
+#look-editor.enlarged #look-focus span { display: inline }
+#look-editor.enlarged .studio-head { padding: 5px; gap: 6px }
+#look-editor.enlarged #look-focus { background: none; padding: 0 8px }
+#look-editor.enlarged #look-feedback:not(:empty) {
+  position: fixed; bottom: 3%; left: 10%; width: 80%; text-align: center; border-radius: 20px;
+}
+@media (max-width:365px), (orientation:landscape) and (max-width:660px) {
+  .studio-head { gap: 6px }
+  #look-editor h2 { font-size: 16px }
+  #look-status { font-size: 11px }
+  #look-editor #look-done { padding: 0 10px }
+}

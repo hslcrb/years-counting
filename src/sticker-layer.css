@@ -1,0 +1,78 @@
+#sticker-layer {
+  position: fixed;
+  inset: 0 var(--look-right, 0px) var(--look-bottom, 0px) 0;
+  z-index: 1;
+  container-type: size;
+  overflow: clip;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#sticker-layer :is(.decal, .decal-controls) {
+  position: absolute;
+  transform: translate(-50%, -50%) rotate(var(--decal-angle));
+  aspect-ratio: 1;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#sticker-layer .decal img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 4px #0f052330);
+}
+#sticker-layer.editing .decal { pointer-events: auto; cursor: grab }
+#sticker-layer.editing .decal::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: max(30px, 100%);
+  height: max(30px, 100%);
+}
+#sticker-layer .decal:focus-visible { outline: 2px dashed #fff; outline-offset: 3px }
+#sticker-layer.editing.dragging .decal { cursor: grabbing }
+#sticker-layer .decal-controls {
+  z-index: 33;
+  min-width: 64px;
+  border-radius: 7px;
+  box-shadow: 0 0 0 1.5px #fff, 0 0 0 3px #326bff, 0 1px 12px #10194036;
+}
+#sticker-layer .decal-controls button {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  background: none;
+  backdrop-filter: none;
+  pointer-events: auto;
+  touch-action: none;
+  transform: rotate(calc(-1 * var(--decal-angle)));
+  color: #1f49cc;
+  filter: drop-shadow(0 2px 4px #0004);
+}
+#sticker-layer .decal-controls button::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  background: white;
+  border-radius: 50%;
+}
+#sticker-layer .decal-controls svg {
+  position: relative;
+  width: 17px;
+  height: 17px;
+  stroke-width: 2.3;
+  pointer-events: none;
+}
+#sticker-layer .decal-controls [data-tool=delete] { top: -20px; left: -20px; color: #cb334c }
+#sticker-layer [data-tool=rotate] { top: -20px; right: -20px; cursor: grab }
+#sticker-layer [data-tool=rotate]:active { cursor: grabbing }
+#sticker-layer [data-tool=resize] { bottom: -20px; right: -20px; cursor: nwse-resize }
+@media (hover: hover) {
+  #sticker-layer.editing .decal[aria-pressed=false]:hover { outline: 1px dashed #fffd; outline-offset: 3px }
+  #sticker-layer .decal-controls button:hover::before { background: #edf2ff }
+}

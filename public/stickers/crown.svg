@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="gold" x1=".4" x2=".6" y2="1">
+      <stop stop-color="#ef9441"/><stop offset=".24" stop-color="#ffcd33"/><stop offset=".45" stop-color="#fffbb9"/>
+      <stop offset=".54" stop-color="#ffe683"/><stop offset=".65" stop-color="#f8a400"/><stop offset=".8" stop-color="#e57500"/>
+      <stop offset=".93" stop-color="#ffd432"/><stop offset="1" stop-color="#fffea6"/>
+    </linearGradient>
+    <radialGradient id="pearls" cx=".3" cy=".21" r=".8">
+      <stop stop-color="white"/><stop offset=".36" stop-color="#fff182"/><stop offset=".64" stop-color="#ffc01a"/>
+      <stop offset=".88" stop-color="#d46604"/><stop offset="1" stop-color="#ffc74f"/>
+    </radialGradient>
+    <radialGradient id="gem" cx=".32" cy=".25" r=".78">
+      <stop stop-color="#ffd2ed"/><stop offset=".37" stop-color="#ff76bf"/><stop offset=".74" stop-color="#eb1f76"/>
+      <stop offset="1" stop-color="#a00058"/>
+    </radialGradient>
+    <path id="base" d="M17 55 35 123Q80 136 125 123L143 55 103 80 80 28 55 80Z"/>
+    <path id="band" d="M33 108Q80 97 127 108Q136 110 130 129Q80 147 30 129Q24 110 33 108Z"/>
+    <g id="shape">
+      <use href="#base"/><use href="#band"/><use href="#finials"/>
+    </g>
+    <g id="finials">
+      <circle cx="16" cy="50" r="10"/><circle cx="144" cy="50" r="10"/><circle cx="80" cy="25" r="12"/>
+    </g>
+  </defs>
+  <g transform="rotate(-5 80 80)">
+    <use href="#shape" fill="#fffaec" stroke="#fffaec" stroke-width="9"/>
+    <use href="#base" fill="url(#gold)" stroke="#b45c0d" stroke-width="2"/>
+    <use href="#finials" fill="url(#pearls)" stroke="#b65d0f" stroke-width="2"/>
+    <use href="#band" fill="url(#gold)" stroke="#bc5d08" stroke-width="2"/>
+    <path d="M36 115q44-11 87 0M35 101l-8-27 21 14m21-25 10-21" stroke="#fffdea" stroke-width="4"/>
+    <path d="M80 75c18-21 34 8 0 25-31-17-21-48 0-25Z" fill="url(#gem)" stroke="#fff8b4" stroke-width="3"/>
+    <path d="M68 81q0-4 4-4" stroke="#fff" stroke-width="4"/>
+    <circle cx="47" cy="121" r="5" fill="#fff7c4"/><circle cx="112" cy="121" r="5" fill="#fff7c4"/>
+    <circle cx="80" cy="120" r="7" fill="url(#gem)" stroke="#fff5ca" stroke-width="2"/>
+    <path fill="#fff" d="M122 70q1 13 12 14-11 2-12 15-1-14-12-15 11-2 12-14ZM76 11q1 10 9 11-8 1-9 11-1-10-9-11 8-1 9-11Z"/>
+  </g>
+</svg>

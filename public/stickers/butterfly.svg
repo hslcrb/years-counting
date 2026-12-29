@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="outer" x1=".5" y1="0" x2=".5" y2="1">
+      <stop stop-color="#e0f9ff"/><stop offset=".2" stop-color="#73acff"/><stop offset=".46" stop-color="#8a79eb"/>
+      <stop offset=".78" stop-color="#687ae5"/><stop offset="1" stop-color="#d092ff"/>
+    </linearGradient>
+    <linearGradient id="opal" x1=".92" y1=".75" x2=".15" y2=".1">
+      <stop stop-color="#b28fff"/><stop offset=".36" stop-color="#76b7ff"/><stop offset=".65" stop-color="#a2f5ff"/><stop offset="1" stop-color="#fff7fe"/>
+    </linearGradient>
+    <path id="wing" d="M79 82C57 31 4 4 8 38Q10 61 22 73q3 10 18 11-24 4-18 22-5 13 11 15-1 15 16 13 11 16 29-30Z"/>
+    <path id="feeler" d="M80 77Q78 50 64 43"/>
+    <g id="edge"><use href="#wing"/><use href="#feeler"/></g>
+    <g id="pair">
+      <use href="#wing" fill="url(#outer)" stroke="#4b45a5" stroke-width="2.6"/>
+      <path d="M74 82Q10 55 18 34c3-10 36 8 56 48ZM69 84Q21 83 28 65q6-8 41 19ZM72 95Q55 136 43 118q-6-11 29-23ZM70 90Q27 85 36 104q8 6 34-14Z" fill="url(#opal)" stroke="#5c62c7" stroke-width="2"/>
+      <path d="M24 37q22 12 38 32M44 97l12-4M48 112l9-6" stroke="white" stroke-width="3"/>
+      <g fill="#fff">
+        <circle cx="18" cy="54" r="3"/><circle cx="24" cy="61" r="2"/>
+        <circle cx="31" cy="76" r="2.5"/><circle cx="29" cy="102" r="3"/>
+        <circle cx="34" cy="113" r="4"/><circle cx="45" cy="126" r="3"/><circle cx="54" cy="130" r="2.5"/>
+      </g>
+      <use href="#feeler" stroke="#53448e" stroke-width="3"/>
+      <circle cx="63" cy="43" r="4.5" fill="#58479d"/>
+    </g>
+  </defs>
+  <g stroke="#faffff" stroke-width="10">
+    <use href="#edge"/><use href="#edge" transform="translate(160) scale(-1 1)"/>
+    <path d="M80 76v40"/><circle cx="63" cy="43" r="3.5"/><circle cx="97" cy="43" r="3.5"/>
+  </g>
+  <use href="#pair"/><use href="#pair" transform="translate(160) scale(-1 1)"/>
+  <ellipse cx="80" cy="94" rx="7" ry="23" fill="url(#opal)" stroke="#433981" stroke-width="3"/>
+  <circle cx="80" cy="72" r="8" fill="url(#opal)" stroke="#433981" stroke-width="3"/>
+  <path d="M78 71v-2m0 26v-8" stroke="white" stroke-width="3.5"/>
+  <path fill="#fff" d="M130 34q1 17 13 18-12 2-13 17-2-16-14-17 12-2 14-18Z"/>
+</svg>

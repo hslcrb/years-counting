@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="cream" x2=".2" y2="1"><stop stop-color="#fff"/><stop offset=".5" stop-color="#fff2dd"/><stop offset="1" stop-color="#ffd0b7"/></linearGradient>
+    <linearGradient id="frost" x2="1">
+      <stop stop-color="#bf5b9e"/><stop offset=".2" stop-color="#ff9bd5"/><stop offset=".4" stop-color="#ffcaec"/><stop offset=".75" stop-color="#ff91bd"/><stop offset="1" stop-color="#c65289"/>
+    </linearGradient>
+    <linearGradient id="flame" x2=".3" y2="1"><stop stop-color="#ff6745"/><stop offset=".45" stop-color="#ffae1a"/><stop offset="1" stop-color="#fffeba"/></linearGradient>
+    <path id="cake" d="M23 79a57 23 0 1 1 114 0v44c0 34-114 34-114 0Z"/>
+    <path id="wick" d="M-6 29h12v32q-6 4-12 0Z"/>
+    <path id="fire" d="M-1 23C-18 17 0 4 0 0 0 7 20 20-1 23Z"/>
+    <g id="candle">
+      <path d="M0 23v7" stroke="#8e3353" stroke-width="4"/>
+      <use href="#fire" fill="url(#flame)" stroke="#f3801c" stroke-width="1.8"/>
+      <use href="#wick" fill="#7ee3ff" stroke="#6663bc" stroke-width="2"/>
+      <path d="m-4 37 8-4m-8 15 8-4m-8 15 8-4" stroke="#fff" stroke-width="3.5"/>
+      <path d="M-3 14v2" stroke="#fff6a2" stroke-width="4"/>
+    </g>
+    <g id="rim"><use href="#fire"/><use href="#wick"/><path d="M0 16v27"/></g>
+  </defs>
+  <g stroke="#fffcf9" stroke-width="10">
+    <use href="#cake"/><use href="#rim" x="50" y="18"/><use href="#rim" x="80" y="7"/><use href="#rim" x="110" y="18"/>
+  </g>
+  <use href="#cake" fill="url(#frost)" stroke="#ab4274" stroke-width="2.6"/>
+  <path d="M26 112q54 31 108 0v9q-54 30-108 0Z" fill="#ffe593"/>
+  <path d="M23 78c0-31 114-31 114 0v11q-5 12-11 5t-9 7q-4 19-15 8t-20 3q-10 12-20-2t-20-5q-10 9-12-8l-7-6Z" fill="url(#cream)" stroke="#c46a6f" stroke-width="2"/>
+  <path d="M27 77q54 30 105 0" stroke="#ffc59a" stroke-width="3"/>
+  <use href="#candle" x="80" y="7"/>
+  <use href="#candle" x="50" y="18"/>
+  <use href="#candle" x="110" y="18"/>
+  <path d="m34 73 3-4m34 12 4 2m48-12 3 4M52 97l3-3m47 5-3-4" stroke="#ff6998" stroke-width="4"/>
+  <path d="m34 86 3 4m25-19 2 2m26 5 4-3m-22 27 5 3m45-19 3 2" stroke="#9169ed" stroke-width="4"/>
+  <path d="m34 123 2 3m8 4q10 6 19 6" stroke="#fff0f7" stroke-width="4"/>
+  <path fill="#fff" d="M127 93q1 14 11 15-10 1-11 16-1-15-11-16 10-1 11-15Z"/>
+</svg>
