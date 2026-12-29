@@ -1,19 +1,27 @@
 # 새해 카운트다운
 
-[**newyear.rhee.life**](https://newyear.rhee.life/) · [방송·채팅·창작마당 개발기](docs/LOBBY.md) · [카운트다운 개발기](docs/DEVELOPMENT.md) · [채팅과 함께 보기 개발기](docs/LIVE.md) · [모바일 화면](docs/screens/lobby-mobile.png)
+[**newyear.rhee.life**](https://newyear.rhee.life/) · [질문·공지·채팅 보관과 편집 확장 개발기](docs/MAIL.md) · [방송·채팅·창작마당 개발기](docs/LOBBY.md) · [카운트다운 개발기](docs/DEVELOPMENT.md) · [채팅과 함께 보기 개발기](docs/LIVE.md) · [모바일 화면](docs/screens/lobby-mobile.png)
 
 서울의 다음 1월 1일 0시까지 남은 시간을 일·시간·분·초·밀리초로 셉니다. **마지막 10초 미리보기**를 누르면 구호와 불꽃놀이를 볼 수 있습니다. 종료 버튼이나 Esc로 돌아옵니다.
 
-[![하늘을 배경으로 은색 2027과 다섯 장의 숫자 카드가 보이는 카운트다운](docs/screens/lobby-wide.png)](https://newyear.rhee.life/)
+[![하늘을 배경으로 은색 2027과 다섯 장의 숫자 카드가 보이는 카운트다운](docs/screens/board-clock.png)](https://newyear.rhee.life/)
 
 - 화면을 누르면 그 자리에 불꽃이 터집니다. 동작 줄이기 설정을 켜면 숫자는 그대로 갱신되고 애니메이션은 멈춥니다.
 - 소리는 처음에 꺼져 있습니다. 오른쪽 위에서 효과음, 공유, 지원 기기의 전체 화면을 제어합니다.
 - 실제 자정이 시연보다 우선합니다. 30초간 새해를 축하한 후 다음 해로 넘어갑니다.
 - 기기 시계를 기준으로 계산합니다. 밀리초 단위의 값을 화면 주사율에 맞춰 표시합니다.
 
+## 채팅에서 질문 보내기
+
+- [@개발자](https://newyear.rhee.life/#ask-dev)를 누르면 질문을 운영자에게 보냅니다. 답변을 발행할 때 질문 원문도 공개됩니다. 채팅 위의 공지에서 최신 글과 과거 답변을 읽을 수 있습니다.
+- [@ai](https://newyear.rhee.life/#ask-ai)는 익명 참여자가 답합니다. [질문하기](https://newyear.rhee.life/ai/) · [무작위 질문에 답하기](https://newyear.rhee.life/ai/#answer) · [내 질문함](https://newyear.rhee.life/ai/#inbox)
+- 삭제 요청에는 [비공개 문의](https://newyear.rhee.life/privacy/#contact)를 사용하세요. [개인정보 처리방침](https://newyear.rhee.life/privacy/) · [이용약관](https://newyear.rhee.life/terms/) · [관련 법령과 처리 내역](docs/LEGAL-REVIEW.md)
+
 ## 내 화면 꾸미기
 
 **꾸미기**를 누르면 자신의 브라우저에서만 화면이 바뀝니다. 딸기 공주, 늪지의 왕자 등 여섯 테마에서 시작해 색과 효과를 조절하세요. 글자·로고 탭에서는 연도 대신 쓸 문구, 글꼴, 이미지 로고와 자정 인사를 정합니다. 스티커 탭에서 사진이나 움직이는 GIF를 붙이고 화면 위에서 옮기고 돌릴 수 있습니다.
+
+**꾸미기 → 세부 조정**에서 25개 항목을 슬라이더나 숫자로 조절합니다. 카드 질감과 배열, 기호, 배경 무늬를 고르고 스티커 탭에서 글자를 직접 만들어 움직일 수 있습니다. [편집 예시](docs/screens/studio-tuning.png)
 
 **꾸미기 → 파일 → 파일로 저장**을 누르면 폰트와 직접 넣은 이미지까지 `.nylook.json` 한 파일에 담깁니다. 다른 브라우저나 초기화한 기기에서 **파일 불러오기**를 선택해 복원하세요. 자동 저장 위치는 현재 사이트의 IndexedDB입니다. 사이트 데이터를 삭제하기 전에 파일을 따로 보관하세요. 일반 공유 링크에는 꾸미기 정보가 들어가지 않습니다.
 
@@ -59,6 +67,8 @@ npm run test:e2e
 npm run build
 npm run deploy -- --dry-run
 ```
+
+[애스크](https://github.com/hslcrb/asked-github-mys)를 별도 폴더에 체크아웃하고 두 저장소를 빌드한 뒤 Node.js 24에서 `node scripts/test-asked.mjs ../asked-github-mys`로 내부 연동을 시험합니다. 기본 로컬 서버만 실행할 때는 애스크가 연결되지 않아 개발자 질문과 문의 전송이 제한됩니다.
 
 Cloudflare Workers Builds가 main 푸시를 감지하면 단위 테스트와 빌드를 실행하고 정적 파일과 채팅·창작마당 서버를 years-counting Worker에 함께 배포합니다. 방별 저장소와 창작마당은 서로 다른 SQLite 기반 Durable Objects를 사용합니다. 커스텀 도메인은 Worker에 연결돼 있습니다. [변경 내역과 검증 방법](docs/DEVELOPMENT.md)을 참고하세요.
 

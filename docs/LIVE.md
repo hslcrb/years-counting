@@ -1,5 +1,7 @@
 # 서울의 자정을 함께 보는 방
 
+> 이 글은 당시 구현 기록입니다. 이후 적용된 채팅 보관 기간과 이전 대화 조회는 [대화 보관 개발기](ARCHIVE.md)에서 확인하세요.
+
 [이슈 #4](https://github.com/hslcrb/years-counting/issues/4) · [카운트다운 개발기](DEVELOPMENT.md)
 
 ## 2026년 12월 29일 · 두 사람이 들어오는 순간부터 설계하기
