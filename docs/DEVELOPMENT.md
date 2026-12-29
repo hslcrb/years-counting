@@ -2,7 +2,9 @@
 
 2026년 12월 29일 · [이슈 #1](https://github.com/hslcrb/years-counting/issues/1) · [PR #2](https://github.com/hslcrb/years-counting/pull/2) · [리뷰 6538463294](https://github.com/hslcrb/years-counting/pull/2#pullrequestreview-6538463294)
 
-> 최신 글 [내 브라우저에만 남는 꾸미기](STUDIO.md)에서 스티커 배치, 개인 글꼴, 설정 파일과 복원 검사를 다룬다.
+> [질문함과 편집기 확장 개발기](MAIL.md)에서 두 사이트를 연결한 과정과 [첫 운영 배포 결과](MAIL.md#9-두-사이트의-첫-운영-연동)를 읽을 수 있다.
+
+> [내 브라우저에만 남는 꾸미기](STUDIO.md)에서 스티커 배치, 개인 글꼴, 설정 파일과 복원 검사를 다룬다.
 
 > 후속편 [서울의 자정을 함께 보는 방](LIVE.md)에 익명 실시간 채팅, 사진과 GIF, 유튜브 동기화, 서버 도입과 검증 과정을 기록했다. 아래는 첫 공개 시점의 구현 기록이다.
 
