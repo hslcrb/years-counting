@@ -213,7 +213,7 @@ export function setupSky(reduce) {
   motion()
   reduce.addEventListener('change',motion)
   document.addEventListener('click', e => {
-    if (!e.target.closest('button')) launch(e.pageX,e.pageY)
+    if (!e.target.closest('button, a, aside, dialog, #theater')) launch(e.pageX,e.pageY)
   })
   return phase => {
     celebration = phase === 'celebrate'

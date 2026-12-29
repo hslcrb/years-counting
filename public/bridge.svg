@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 348 204">
+  <defs>
+    <linearGradient id="dusk" x2="0" y2="1">
+      <stop stop-color="#111745"/><stop offset=".33" stop-color="#563aa0"/><stop offset=".62" stop-color="#ed8b9d"/><stop offset=".7" stop-color="#ffbc7c"/><stop offset="1" stop-color="#7244be"/>
+    </linearGradient>
+    <linearGradient id="water" x2="0" y2="1">
+      <stop stop-color="#b26ca8"/><stop offset="1" stop-color="#1c2562"/>
+    </linearGradient>
+    <pattern id="piers" patternUnits="userSpaceOnUse" width="68" height="205">
+      <path d="M0 131h68v12H49q-11 0-11 23H27q0-23-11-23H0" fill="#121440"/>
+      <path stroke="#ffca8a" stroke-width="2" d="M0 132h68m-50 39h33m-21 4h19m-31 6h16m-9 9h16m-15 8h7"/>
+      <path stroke="#ffdcad" stroke-dasharray="2 3" stroke-width="2" d="M0 137h68"/>
+      <path stroke="#151339" stroke-width="2" d="M31 132v-18"/>
+      <circle cx="31" cy="114" r="3" fill="#fff5d4"/>
+    </pattern>
+  </defs>
+  <path fill="url(#dusk)" d="M0 0h348v204H0z"/>
+  <g fill="#ffead1">
+    <circle cx="254" cy="61" r="24"/>
+    <path d="M56 15l1 7 6 1-6 1-1 6-1-6-6-1 6-1Zm123 21 1 6 6 1-6 1-1 6-1-6-6-1 6-1Z"/>
+    <path stroke="#fff" stroke-width="2" d="M11 43h2m94-7h2m30 17h2m-74-8h2m135-28h2m97 12h2m18 23h2"/>
+  </g>
+  <path d="M0 102L35 88l39 11 47-18 51 29 48-18 55 17 44-33 32 14v54H0Z" fill="#633f8e"/>
+  <path d="M0 138v-30h19v-9h18v11h8v-24h18v33h18V99h17v14h13V88h24v24h7v-10h14v19h17v-11h22v8h19V96h10v26h10v-7h31v-14h15v14h10V99h22v-9h11v24h25v26Z" fill="#242050"/>
+  <path stroke="#ffc8a3" stroke-width="4" stroke-dasharray="1 4 3 7" d="M2 119h346M0 126h348M48 93h14m50 7h22m157 6h21m-88 0h-9"/>
+  <path fill="url(#water)" d="M0 136h348v68H0z"/>
+  <path d="M0 154h348M58 160h55m89 8h76M30 187h41m18-9h82m120 11h57" stroke="#ffc7ab" opacity=".6"/>
+  <path fill="url(#piers)" d="M0 90h348v114H0z"/>
+</svg>
