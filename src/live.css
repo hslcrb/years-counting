@@ -1,0 +1,224 @@
+/* The launch bar stays in the same vertical slot as the original preview. */
+.launch {
+  display: flex; align-items: center; gap: 12px;
+  margin-top: min(8.5vh, 6.8vw);
+}
+.launch button, .launch #preview {
+  margin: 0; font-size: clamp(15px,1.12vw,20px); gap: .56em;
+  font-weight: 590; letter-spacing: -.025em; padding: 0 1.4em;
+  height: clamp(48px,6.2vh,66px);
+}
+.launch button svg { width: 1.3em; height: 1.3em }
+#open-chat[aria-expanded=true] { border-color: #87a8ff }
+#watch, #invite, #send, #video-form button {
+  background: linear-gradient(#467fff,#1c54eb); border: 1px solid #80abff66;
+  box-shadow: inset 0 1px #b4cfff52, 0 4px 25px #114fe32e; color: white;
+}
+:is(#watch,#invite,#send,#video-form button):hover { filter: brightness(1.13) }
+button:disabled { opacity: .5; cursor: default }
+.quiet, .thumbnail { border: 0; background: none; backdrop-filter: none }
+button.quiet:hover { color: #fff; background-color: #ffffff0c }
+body:not([data-phase=countdown]) .launch :is(#watch,#open-chat),
+body[data-phase=celebrate] .launch:has(#preview[hidden]) { display: none }
+body[data-phase=final] .launch { margin-top: 4vh }
+body[data-phase=final] .launch #preview { margin: 0 }
+@media (max-width:760px) and (orientation:portrait) {
+  .launch { margin-top: 4.4vh; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 340px }
+  .launch button, .launch #preview { font-size: 14px; height: 44px; padding: 0 1.25em }
+  .launch #preview:not(.playing) { order: 2; height: 34px; background: none; border-color: transparent; box-shadow: none; color: #bec9e4 }
+}
+@media (max-height:580px) and (orientation:landscape) {
+  .launch { margin-top: 4vh; gap: 7px }
+  .launch button, .launch #preview { height: 35px; font-size: 13px; padding: 0 1em }
+}
+@media (max-height:310px) and (orientation:landscape) {
+  .launch { margin-top: 3vh }
+  .launch button, .launch #preview { height: 32px }
+}
+:root { --rail: clamp(345px, 26vw, 455px); --rule: 1px solid #d6e4ff1f; --muted: #a6b1cc }
+body.chatting:not(.watching) {
+  padding-right: var(--rail);
+  --clock-width: min(calc(94vw - var(--rail)), 162vh, 1980px);
+  --height: min(calc(var(--clock-width) * .193),28vh);
+  --gap: min(calc(var(--clock-width) * .032),5vh);
+  --year: min(calc(var(--clock-width) * .162),17vh);
+}
+#chat, #theater {
+  position: fixed; inset: 0 0 0 auto; z-index: 3; width: var(--rail);
+  height: 100dvh; background: #090d18; border-left: var(--rule);
+  display: flex; flex-direction: column; color: #f6f8ff; letter-spacing: -.022em;
+  padding-top: env(safe-area-inset-top);
+}
+#chat { box-shadow: -15px 0 62px #01041055 }
+.chat-heading, .screen-top, .screen-bottom, .screen-tools, .identity, .byline, .help, .editor, #video-form div {
+  display: flex; align-items: center; gap: 10px;
+}
+.chat-heading { padding: 16px 14px 16px 22px; border-bottom: var(--rule) }
+#chat h2, #picker h2 { font-size: 19px; margin: 0; letter-spacing: -.04em }
+#members { font-size: 13px; font-weight: 550; color: var(--muted); display: flex; gap: 6px; align-items: center }
+#members::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor }
+#members.online::before { background: #4af2ac; box-shadow: 0 0 9px #22d99d88 }
+#chat-close, dialog button.quiet { width: 36px; height: 36px; margin-left: auto; color: var(--muted) }
+#thread { min-height: 0; overflow-y: auto; overscroll-behavior: contain; flex: 1; scrollbar-width: thin; scrollbar-color: #383f54 transparent }
+#messages:not(:empty) { padding: 12px 0 }
+#messages:not(:empty) + .welcome { display: none }
+.welcome { display: grid; height: 100%; align-content: center; justify-items: center; gap: 7px; color: #f5f7ff }
+.welcome img { width: 58px; margin-bottom: 10px; filter: drop-shadow(0 0 25px #2567ff91) }
+.welcome span { font-size: 14px; color: var(--muted) }
+.entry { padding: 10px 19px; display: flex; gap: 12px; align-items: start; overflow-wrap: anywhere }
+.entry:hover { background: #bcd3ff06 }
+.avatar {
+  width: 32px; height: 32px; display: grid; place-items: center; flex: none;
+  font-size: 14px; font-weight: 720; border-radius: 50%;
+  background: hsl(var(--hue) 41% 22%); color: hsl(var(--hue) 95% 83%);
+}
+.line { flex: 1; min-width: 0 }
+.byline { gap: 7px; min-height: 22px; font-size: 11px; color: #9daaca; margin-bottom: 2px }
+.byline b { font-size: 13px; color: hsl(var(--hue) 92% 83%); font-weight: 640 }
+.byline button { font-size: 12px; padding: 3px }
+.byline button:first-of-type { margin-left: auto }
+.byline button[hidden] + button { margin-left: auto }
+.entry .content { font-size: 15px; line-height: 1.45; white-space: pre-wrap; unicode-bidi: plaintext }
+.thumbnail { display: block; margin: 7px 0 3px; border-radius: 12px; overflow: hidden }
+.thumbnail img { display: block; width: min(215px, 55vw); height: 142px; object-fit: contain; background: #ffffff08 }
+.unavailable { display: block; font-size: 13px; color: var(--muted) }
+#latest { align-self: center; margin: 4px; padding: 8px 14px; font-size: 13px; background: #2859db }
+#compose { padding: 15px 18px max(16px,env(safe-area-inset-bottom)); border-top: var(--rule); position: relative }
+.identity, .help { justify-content: space-between; font-size: 12px; color: var(--muted); margin: 0 3px }
+#name { color: #c6d9ff; font-weight: 630 }
+.editor { gap: 4px; padding: 6px; border: var(--rule); border-radius: 23px; background: #171e30; margin: 10px 0 }
+.editor:focus-within { border-color: #669aff }
+.editor button { flex: none; width: 36px; height: 36px }
+#attach { color: #c2cfec }
+#message, #video-url { min-width: 0; flex: 1; font: inherit; color: white; background: transparent; padding: 6px; border: 0; font-size: 16px }
+#message:focus { outline: 0 }
+input::placeholder { color: #99a5c3 }
+#chat-error:not(:empty), #pick-error:not(:empty), .help.over { font-size: 13px; color: #ffb5b2; margin-bottom: 8px }
+#draft { width: 70px; position: relative; margin: 0 0 12px }
+#draft img { width: 70px; height: 65px; object-fit: cover; border-radius: 10px }
+#draft button { position: absolute; right: -10px; top: -6px; font-size: 19px; background: #232c43; width: 25px; height: 25px }
+body.watching { overflow: hidden }
+.watching :is(header,main,footer) { visibility: hidden }
+#theater {
+  left: 0; width: auto; border: 0; z-index: 2; background: radial-gradient(ellipse at top, #101b36, #050712 72%);
+  display: grid; grid-template-rows: auto minmax(0,1fr) auto;
+}
+.chatting #theater { right: var(--rail) }
+.screen-top, .screen-bottom { padding: 18px 25px; justify-content: space-between }
+.screen-top { display: grid; grid-template-columns: 1fr auto 1fr }
+.screen-tools { justify-content: end }
+.screen-top button, .screen-bottom button, #external {
+  height: 40px; gap: 6px; padding: 0 16px; font-size: 14px; font-weight: 620; white-space: nowrap
+}
+#leave { padding: 0 5px; justify-self: start }
+#theater svg { width: 18px; height: 18px }
+#theater #toggle-chat, #external { padding: 0; width: 38px }
+#external { display: grid; place-items: center; color: #a9bbdf }
+#external svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round }
+.mini-time { font-variant-numeric: tabular-nums; font-size: clamp(18px,2vw,34px); font-weight: 700; letter-spacing: -.045em; text-align: center }
+.mini-time::before { content: ''; display: inline-block; width: .32em; height: .32em; border-radius: 100%; background: #639dff; box-shadow: 0 0 14px #2273ff; vertical-align: middle; margin-right: .55em }
+.midnight .mini-time { color: #92bfff }
+#chat .mini-time { display: none }
+#monitor { display: grid; place-items: center; background: #000; min-height: 0; container-type: size }
+#monitor iframe { width: min(100cqw,177.78cqh); aspect-ratio: 16/9; border: 0; display: block }
+.screen-bottom > div { margin-right: auto }
+#screen-title { font-size: 18px }
+#playback { color: var(--muted); display: block; margin-top: 4px; font-size: 13px }
+#screen-note:not(:empty) {
+  position: absolute; top: 18%; left: 50%; transform: translateX(-50%); background: #e6efff;
+  color: #101928; padding: 12px 18px; border-radius: 16px; font-weight: 600; font-size: 14px; text-align: center;
+}
+dialog {
+  color: #f7f9ff; border: 1px solid #c5d7ff33; border-radius: 26px; width: min(94vw,520px);
+  max-width: none; max-height: 95dvh; padding: clamp(19px,4vw,30px);
+  background: linear-gradient(145deg, #192139, #0d1220 61%); box-shadow: 0 22px 80px #000a;
+}
+dialog::backdrop { background: #000611ac; backdrop-filter: blur(9px) }
+dialog form[method=dialog] { position: absolute; right: 14px; top: 14px }
+#picker h2 { font-size: 26px }
+#pick-info { color: #c5cfe4; font-size: 15px; margin: 8px 0 20px; letter-spacing: -.025em }
+.cameras { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
+.cameras button { flex-direction: column; border-radius: 16px; overflow: hidden; padding: 0 0 14px; align-items: start; text-align: left }
+.cameras button:hover { border-color: #6799ff }
+.cameras img { width: 100%; height: auto; aspect-ratio: 1.72; object-fit: cover; margin-bottom: 12px }
+.cameras strong { font-size: 17px; padding: 0 13px }
+.cameras span { font-size: 13px; color: #c3cee7; padding: 3px 13px 0 }
+.source, #picker small { display: block; font-size: 12px; color: var(--muted); margin: 12px 0; line-height: 1.5 }
+#picker a { color: #9ec5ff; font-size: 14px; text-decoration: none; font-weight: 560 }
+#picker a:hover { text-decoration: underline }
+#video-form { margin: 22px 0 0; border-top: var(--rule); padding-top: 20px }
+#video-form label { font-weight: 600; display: block; margin-bottom: 10px }
+#video-form button { padding: 0 15px; height: 44px; white-space: nowrap; font-size: 14px; font-weight: 600; border-radius: 13px }
+#video-url { background: #02071388; border: var(--rule); border-radius: 12px; height: 44px; padding: 0 12px }
+#video-url::placeholder { font-size: 14px }
+#picker small { margin-bottom: 0 }
+#zoom { padding: 0; width: fit-content; max-width: 96vw; background: #080b16 }
+#zoom img { display: block; max-width: 94vw; max-height: 90dvh; object-fit: contain }
+#zoom button { width: 42px; height: 42px; background: #090d18cd; font-size: 27px }
+@media (prefers-reduced-motion:no-preference) {
+  dialog[open], #chat:not([hidden]) { animation: appear .24s ease-out }
+  @keyframes appear { from { opacity: 0; transform: translateY(9px) } }
+}
+@media (max-width:1050px) {
+  :root { --rail: 320px }
+  body.chatting:not(.watching) .launch { gap: 6px }
+  body.chatting:not(.watching) .launch button { font-size: 13px; padding: 0 .96em }
+  .screen-top, .screen-bottom { padding: 12px }
+}
+@media (max-width:890px) {
+  body.chatting:not(.watching) { padding-right: 0; overflow: hidden }
+  body:not(.watching) #chat { width: min(100vw,440px) }
+  body:not(.watching) #chat .mini-time { display: block; padding: 11px 0; background: #111c36; font-size: 21px }
+  .chat-heading { padding: 7px 14px 7px 18px }
+  .chat-heading h2 { font-size: 17px }
+  #compose { padding: 11px 12px max(11px,env(safe-area-inset-bottom)) }
+  .screen-top button, .screen-bottom button, .screen-top #leave { font-size: 13px; padding: 0 10px; height: 34px; gap: 4px }
+  #theater svg { width: 16px; height: 16px }
+  #screen-title { font-size: 15px }
+  #playback { font-size: 12px }
+  .screen-tools { gap: 4px }
+  .screen-top, .screen-bottom { gap: 4px; padding: 6px 8px }
+  .screen-top .mini-time { font-size: 16px }
+}
+@media (max-width:890px) and (orientation:portrait) {
+  .watching.chatting { --cinema: min(calc(56.25vw + 108px + env(safe-area-inset-top)), 55dvh) }
+  .chatting #theater { bottom: auto; height: var(--cinema); right: 0 }
+  .watching #chat { top: var(--cinema); width: 100vw; height: calc(100dvh - var(--cinema)); padding-top: 0; box-shadow: none; border: 0; border-top: var(--rule) }
+  .watching .welcome img { width: 32px; margin: 0 }
+  #chat .welcome { align-content: safe center }
+}
+@media (max-width:575px) {
+  .screen-top #invite svg, .screen-top .mini-time::before { display: none }
+  .screen-top #leave { padding: 0 }
+  .screen-top .mini-time { font-size: clamp(13px,3.8vw,17px) }
+  .screen-top button { font-size: 12px }
+  .screen-top { grid-template-columns: auto 1fr auto }
+  .cameras { gap: 8px }
+  .cameras span { font-size: 12px }
+  #pick-info { font-size: 14px }
+  .entry { padding: 7px 14px; gap: 8px }
+}
+@media (max-height:580px) and (orientation:landscape) {
+  :root { --rail: min(43vw,320px) }
+  .chatting .screen-top { display: flex; padding: 2px 4px }
+  .chatting .screen-top .mini-time { font-size: 13px }
+  #theater #invite svg, #theater #leave svg { display: none }
+  .chatting #playback { display: none }
+  .chat-heading, #compose { padding: 3px 10px }
+  .editor { margin: 3px 0; padding: 1px }
+  .identity, .help { font-size: 11px }
+  #draft { position: absolute; bottom: 90%; z-index: 1 }
+  .welcome img { display: none }
+}
+@media (max-height:530px) and (orientation:portrait) {
+  .watching.chatting { --cinema: 39dvh }
+  .chat-heading, #compose { padding: 2px 10px }
+  .editor { margin: 3px 0 }
+  .screen-bottom, .watching .help, .watching .welcome { display: none }
+  #draft { position: absolute; bottom: 90%; z-index: 1 }
+}
+@media (max-height:640px) and (orientation:portrait) {
+  .launch { margin-top: 2.4vh; gap: 5px 9px }
+  .launch button { height: 40px }
+  footer { padding: 7px 0 max(1.8vh,env(safe-area-inset-bottom)) }
+}

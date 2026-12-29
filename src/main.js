@@ -1,9 +1,11 @@
+import { setupLive } from './live.js'
 import { setupControls } from './controls.js'
 import { setupSky } from './sky.js'
 import gsap from 'gsap'
 import { createBoard } from './cards.js'
 import { getState } from './clock.js'
 import './style.css'
+import './live.css'
 
 const find = selector => document.querySelector(selector)
 const reduce = matchMedia('(prefers-reduced-motion: reduce)')
@@ -111,3 +113,4 @@ document.addEventListener('visibilitychange', () => {
 })
 render()
 gsap.ticker.add(render)
+setupLive()

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <meta name="theme-color" content="#03040b" />
   <title>새해 카운트다운 · 서울</title>
-  <meta name="description" content="새해까지 남은 시간을 밀리초까지 세어 보세요. 서울의 자정, 마지막 10초와 함께 터지는 불꽃놀이." />
+  <meta name="description" content="밀리초까지 함께 세는 서울의 자정. 익명 채팅으로 인사를 나누고 석촌호수의 밤을 실시간으로 만나 보세요." />
   <link rel="canonical" href="https://newyear.rhee.life/" />
   <link rel="icon" href="/spark.svg" />
   <meta property="og:title" content="새해 카운트다운" />
@@ -51,17 +51,101 @@
       <div class="fraction" aria-hidden="true"><span id="millis"></span> MS</div>
     </div>
     <div id="greeting" hidden>새해 복 많이 받으세요!</div>
-    <button id="preview">
+    <div class="launch">
+      <button id="preview">
       <svg viewBox="0 0 20 20" aria-hidden="true">
         <path class="play" d="M5 3.8Q5 2 6.6 2.85l10.1 6.2q1.5.95 0 1.9l-10.1 6.2Q5 18 5 16.2Z" fill="currentColor" stroke="none"/>
         <path class="close" d="M5 5l10 10M15 5 5 15"/>
       </svg>
       <span>마지막 10초 미리보기</span>
-    </button>
+      </button>
+      <button id="open-chat" aria-controls="chat" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5c0 4.8-4.1 8.5-9 8.5a11 11 0 0 1-4-.8L3 21l1.3-5A8 8 0 0 1 3 11.5C3 6.8 7 3 12 3s9 3.8 9 8.5Z"/><path stroke-width="2.5" d="M8.2 11.5h.1m3.6 0h.1m3.6 0h.1"/></svg>
+        실시간 채팅
+      </button>
+      <button id="watch" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="3"/><path d="M8 21h8M10 8l5 3-5 3Z" /></svg>
+        함께 보기
+      </button>
+    </div>
   </main>
   <footer><span class="beacon"></span>서울 기준<span class="divider"></span><time></time> KST</footer>
   <div id="notice" role="status"></div>
   <div class="sr-only" id="announcement" aria-live="polite"></div>
+  <section id="theater" aria-label="함께 보기" hidden>
+    <div class="screen-top">
+      <button id="leave" class="quiet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5l-7 7 7 7M4 12h16"/></svg>카운트다운</button>
+      <div class="mini-time"></div>
+      <div class="screen-tools">
+        <button id="invite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .5l3-3A5 5 0 0 0 13 3l-1.5 1.5M14 11a5 5 0 0 0-7-.5l-3 3A5 5 0 0 0 11 21l1.5-1.5"/></svg>초대 링크</button>
+        <button id="toggle-chat" aria-label="채팅 열기" aria-controls="chat" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v13H9l-5 4Zm4 5h8m-8 4h5"/></svg></button>
+      </div>
+    </div>
+    <div id="monitor"></div>
+    <div class="screen-bottom">
+      <div><strong id="screen-title">함께 보기</strong><span id="playback"></span></div>
+      <button id="switch-video" hidden>영상 변경</button>
+      <button id="sync" hidden>다시 맞추기</button>
+      <a id="external" aria-label="YouTube에서 열기" target="_blank" rel="noreferrer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4h7v7m0-7L9 15m0-10H4v15h15v-5"/></svg></a>
+    </div>
+    <div id="screen-note" aria-live="polite"></div>
+  </section>
+
+  <aside id="chat" aria-label="실시간 채팅" hidden>
+    <div class="chat-heading">
+      <h2>실시간 채팅</h2>
+      <span id="members">연결 중</span>
+      <button id="chat-close" class="quiet" aria-label="채팅 닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="mini-time"></div>
+    <div id="thread">
+      <div id="messages" role="log" aria-label="대화" aria-live="polite"></div>
+      <div class="welcome">
+        <img src="/spark.svg" alt="">
+        <strong>첫 인사를 건네 보세요</strong>
+        <span>올해 마지막으로 하고 싶은 말은?</span>
+      </div>
+    </div>
+    <button id="latest" hidden>새 메시지 ↓</button>
+    <form id="compose">
+      <div id="chat-error" role="alert"></div>
+      <div id="draft" hidden><img id="draft-image" alt="보낼 이미지"><button aria-label="첨부 취소" type="button">×</button></div>
+      <div class="identity"><span id="name"></span><span>최대 1시간 보관</span></div>
+      <div class="editor">
+        <input id="file" type="file" accept="image/gif,image/jpeg,image/webp,image/png" hidden>
+        <button type="button" class="quiet" id="attach" title="사진 또는 GIF 첨부" aria-label="사진 또는 GIF 첨부"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="1.5"/><path d="M4 18l5-5 3 3 4-5 5 6"/></svg></button>
+        <input id="message" enterkeyhint="send" autocomplete="off" maxlength="600" placeholder="메시지 보내기" aria-label="채팅 메시지">
+        <button id="send" aria-label="보내기" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
+      </div>
+      <div class="help">사진 자동 압축 · GIF 원본 1MB 이하<span>0 / 300</span></div>
+    </form>
+  </aside>
+
+  <dialog id="picker" aria-labelledby="pick-title">
+    <form method="dialog"><button class="quiet" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></form>
+    <h2 id="pick-title">함께 보기</h2>
+    <p id="pick-info">영상을 고르고 초대 링크로 친구를 불러 보세요.</p>
+    <div class="cameras">
+      <button data-camera="AKcsJqkcRP0">
+        <img src="/lake.svg" alt=""><strong>석촌호수</strong><span>롯데월드타워 일대</span>
+      </button>
+      <button data-camera="OCfFNf1oUFo">
+        <img src="/bridge.svg" alt=""><strong>잠실대교</strong><span>한강 전망</span>
+      </button>
+    </div>
+    <div class="source">GiGAeyes Live TV · 실시간 카메라</div>
+    <a href="https://www.lwt.co.kr/ko/thecountdown.do" target="_blank" rel="noreferrer">롯데월드타워 불꽃쇼 공식 안내 ↗</a>
+    <form id="video-form">
+      <label for="video-url">YouTube 링크로 보기</label>
+      <div>
+        <input id="video-url" inputmode="url" autocomplete="off" placeholder="유튜브 영상이나 생중계 주소" required maxlength="2048">
+        <button>방 만들기</button>
+      </div>
+    </form>
+    <p id="pick-error" role="alert"></p>
+    <small>초대 링크가 있는 누구나 참여할 수 있어요. 방을 열면 YouTube 플레이어가 연결됩니다.</small>
+  </dialog>
+  <dialog id="zoom" aria-label="첨부 이미지"><form method="dialog"><button aria-label="이미지 닫기">×</button></form><img alt="첨부 이미지 확대"></dialog>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>
