@@ -294,3 +294,17 @@ footer { flex-direction: column; gap: 10px }
   body:not(.designing) .column:nth-child(n+4) { --height: 16svh }
   .unit { margin-top: 9px }
 }
+
+.under-clock { display: inline-flex; align-items: center; gap: 12px; font-size: 11px; white-space: nowrap }
+.under-clock a { color: inherit; text-decoration: none }
+.under-clock a:hover { text-decoration: underline; color: white }
+.under-clock .below { border-left: 1px solid #a0aec74f; padding-left: 12px }
+.source-link { display: inline-grid; place-items: center; width: 30px; height: 30px; margin: -6px }
+.source-link svg { width: 18px; height: 18px }
+@media (max-width: 560px), (max-height: 520px) {
+  .under-clock { gap: 8px; font-size: 10px }
+  .under-clock .below { padding-left: 7px; font-size: 10px }
+}
+@media (max-height: 520px) and (max-width: 630px) {
+  .under-clock a:not(.source-link) { display: none }
+}
