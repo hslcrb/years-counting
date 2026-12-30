@@ -1,3 +1,7 @@
+import { controlRequest } from "./radio.js";
+export { PlaybackChannel } from "./radio.js";
+import { rollingRequest } from './rolling.js';
+export { RollingBoard } from './rolling.js';
 import { humanRequest } from './human.js';
 export { HumanExchange } from './human.js';
 import { askedRequest } from './asked.js';
@@ -66,7 +70,9 @@ export default {
     const { origin, pathname } = new URL(request.url);
     if (pathname.startsWith('/api/mesh/')) return meshApi(request, env, 'countdown');
     if (!pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+    if (pathname === '/api/rolling' || pathname.startsWith('/api/rolling/')) return rollingRequest(request, env, ctx);
     if (pathname.startsWith('/api/asked/')) return askedRequest(request, env, ctx);
+    if (pathname === '/api/playlist/control') return controlRequest(request, ctx);
     if (pathname === '/api/playlist' || pathname.startsWith('/api/playlist/')) return playlistRequest(request, env, ctx);
     if (pathname.startsWith('/api/human/')) return humanRequest(request, ctx);
     if (pathname === '/api/presets' || pathname.startsWith('/api/presets/')) return galleryRequest(request, ctx);

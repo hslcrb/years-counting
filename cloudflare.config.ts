@@ -10,6 +10,8 @@ export default defineConfig({
     exports: {
       MeshDirectory: exports.worker(),
       CountdownRoom: exports.durableObject({ storage: 'sqlite' }),
+      RollingBoard: exports.durableObject({ storage: 'sqlite' }),
+      PlaybackChannel: exports.durableObject({ storage: 'sqlite' }),
       PresetGallery: exports.durableObject({ storage: 'sqlite' }),
       HumanExchange: exports.durableObject({ storage: 'sqlite' }),
     },

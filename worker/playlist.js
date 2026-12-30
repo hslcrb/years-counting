@@ -57,6 +57,19 @@ export async function playlistRequest(request, env, ctx) {
     } })
   }
 
+  const caption = /^\/api\/playlist\/([1-9]\d?)\/captions$/.exec(path)
+  if (caption) {
+    const id = Number(caption[1])
+    if (!ids.has(id)) return empty(404)
+    try {
+      const bytes = await env.MUSIC.captions(id)
+      if (!bytes) return empty(404)
+      return new Response(head ? null : bytes, { headers: {
+        ...common, 'Content-Type': 'application/json; charset=utf-8',
+        'Content-Length': String(bytes.byteLength)
+      } })
+    } catch { return empty(503) }
+  }
   const match = /^\/api\/playlist\/([1-9]\d?)$/.exec(path)
   const id = match && Number(match[1])
   if (!id || !ids.has(id)) return empty(404)

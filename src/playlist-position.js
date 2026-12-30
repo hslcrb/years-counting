@@ -1,6 +1,6 @@
 // The collapsed player and the open panel have different footprints. Keep
 // independent anchors in stage coordinates, never the result of a resize.
-const key = 'countdown.playlist.positions.v1'
+const key = 'countdown.playlist.positions.v2'
 const pad = 8
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value))
 
@@ -94,7 +94,7 @@ export function positionPlaylist() {
       }
     }
     if (node === panel) {
-      place(node, area, width - w - clamp(width * .025, pad, 30), Math.min(height * .13, (height - h) / 2))
+      place(node, area, (width - w) / 2, (height - h) / 2)
       return
     }
     if (besideDial) {

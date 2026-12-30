@@ -57,6 +57,14 @@ async function pipeParts(firstBody, assets, id, size, start, end, first, last, w
 }
 
 export class AudioBank extends WorkerEntrypoint {
+  async captions(id) {
+    if (!Number.isInteger(id) || id < 1 || id > count) return null
+    const data = await this.env.ASSETS.fetch(new Request('https://assets.internal/' + id + '/text.json', {redirect:'manual'}))
+    if (data.status !== 200 || data.redirected) return null
+    const bytes = await data.arrayBuffer()
+    return bytes.byteLength <= 96 * 1024 ? bytes : null
+  }
+
   async read(id, range, head) {
     if (!Number.isInteger(id) || id < 1 || id > count || typeof head !== 'boolean' ||
         (range !== null && (!range || !validIndex(range.start) || !validIndex(range.end) ||

@@ -102,7 +102,7 @@ export function createRenderer() {
     }
     if (last?.background !== look.background) image(find('#personal-background'), look.background)
     if (last?.logo !== look.logo) image(find('#personal-logo'), look.logo)
-    if (last?.brand !== look.brand) brand.textContent = look.brand
+    if (last?.brand !== look.brand) brand.textContent = look.brand === '새해 카운트다운' ? '' : look.brand
     if (last?.greeting !== look.greeting || last?.font !== look.font) {
       greeting.textContent = look.greeting
       greeting.classList.toggle('personal', look.greeting !== originals.greeting || look.font !== 'default')

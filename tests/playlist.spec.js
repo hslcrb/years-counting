@@ -4,6 +4,10 @@ test.use({ reducedMotion: 'reduce', serviceWorkers: 'block', viewport: { width: 
 
 // Fictional entries only. Cue and duration belong to the silent test signal.
 const duration = 32
+const captions = [
+  [0, '시작 표식'], [9.99, '앞쪽 경계'], [10, '첫 표식'], [13, ''],
+  [15.25, '둘째 표식'], [19, ''], [21, '셋째 표식'], [27, '끝쪽 경계'],
+]
 const tracks = [
   { id: 1, title: '시험 신호 가', artist: '가상 연주자', aliases: ['Blue Lantern'], cue: 16 },
   { id: 2, title: '시험 신호 나', artist: '연습실 둘', aliases: ['Green Compass'], cue: 20 },
@@ -52,6 +56,7 @@ test.beforeEach(async ({ page, baseURL }) => {
       return route.fulfill({ json: { nowMs } })
     }
     if (/^\/api\/playlist\/[123]$/.test(url.pathname)) return serveSilence(route)
+    if (/^\/api\/playlist\/[123]\/captions$/.test(url.pathname)) return route.fulfill({json:captions})
     if (url.pathname.startsWith('/api/') || request.resourceType() === 'media') return route.abort()
     return route.continue() // Only the local test server supplies application assets.
   })
@@ -140,7 +145,7 @@ test('dragging to opposite corners and resizing to a phone keeps the full panel 
   await expect(page.locator('#playlist-close')).toBeInViewport()
 })
 
-test('searching a title, artist or alias keeps track IDs stable for play, pause and next', async ({ page }) => {
+test('title, artist and alias filtering leads to a single-song view and back without losing playback', async ({ page }) => {
   await open(page)
   const search = page.locator('#playlist-query')
   await search.fill('신호 다')
@@ -155,15 +160,85 @@ test('searching a title, artist or alias keeps track IDs stable for play, pause 
   expect(await attempts(page)).toBe(0)
   await track(page, 2).click()
   await expectPlaying(page, 2)
-  await search.clear()
+  await expect(search).toBeHidden()
+  await expect(page.locator('#playlist-title')).toHaveText(tracks[1].title)
+  await expect(page.locator('#playlist-prev,#playlist-next')).toHaveCount(0)
   await page.locator('#playlist-play').click()
   await expect(audio(page)).toHaveJSProperty('paused', true)
   await page.locator('#playlist-play').click()
   await expectPlaying(page, 2)
-  await page.locator('#playlist-next').click()
-  await expectPlaying(page, 3)
+  await page.locator('#ny-back').click()
+  await expect(search).toHaveValue('compass')
+  await expectPlaying(page, 2)
+  await search.fill('1')
+  await expect(track(page, 2)).toHaveCount(0)
+  await page.locator('#ny-return').click()
+  await expect(page.locator('#playlist-title')).toHaveText(tracks[1].title)
+  await page.locator('#ny-back').click()
   await track(page, 1).click()
   await expectPlaying(page, 1)
+})
+
+test('automatic continuation selects a song of the same mood and remembers opt-out', async ({ page }) => {
+  await open(page)
+  await track(page, 2).click()
+  await expectPlaying(page, 2)
+  const auto = page.locator('#ny-auto')
+  await expect(auto).toHaveAttribute('aria-pressed','true')
+  const finish = () => audio(page).evaluate(node => { node.currentTime = node.duration - .08 })
+  await finish()
+  // This fixture's only other song of the same mood is ID 1, not ID 3.
+  await expectPlaying(page, 1)
+  await expect(page.locator('#playlist-title')).toHaveText(tracks[0].title)
+  await auto.click()
+  await expect(auto).toHaveAttribute('aria-pressed','false')
+  const count = await attempts(page)
+  await finish()
+  await expect(audio(page)).toHaveJSProperty('ended', true)
+  await expect(page.locator('#playlist-status')).toContainText('곡이 끝났어요')
+  expect(await attempts(page)).toBe(count)
+  await page.reload()
+  await open(page)
+  await track(page, 2).click()
+  await expect(auto).toHaveAttribute('aria-pressed','false')
+})
+
+test('synthetic caption cues omit pauses and unsafe boundaries, preview a selected cue, and reset', async ({ page }) => {
+  await open(page)
+  await track(page, 1).click()
+  await expectPlaying(page, 1)
+  const markers = page.locator('#ny-verses [data-cue]')
+  await expect(markers).toHaveCount(3)
+  expect(await markers.evaluateAll(items => items.map(item => Number(item.dataset.cue)))).toEqual([10,15.25,21])
+  const cue = page.locator('#playlist-cue')
+  await markers.first().click()
+  await expect(cue).toContainText('0:10.00')
+  await expect(markers.first()).toHaveAttribute('aria-current','true')
+  await expect.poll(()=>audio(page).evaluate(node=>node.currentTime)).toBeGreaterThanOrEqual(7.95)
+  await cue.click()
+  await expect(page.locator('.ny-singing')).toHaveText('첫 표식')
+  await expect(page.locator('#ny-caption')).toHaveText('첫 표식')
+  const captionsToggle = page.locator('#ny-subtitles')
+  await captionsToggle.click()
+  await expect(captionsToggle).toHaveAttribute('aria-pressed','false')
+  await expect(page.locator('#ny-caption')).toBeHidden()
+  await captionsToggle.click()
+  await markers.nth(1).click()
+  await expect(cue).toContainText('0:15.25')
+  await expect(page.locator('#playlist-status')).toContainText('23:59:44.75')
+  await page.getByRole('button', {name:'추천 구간으로'}).click()
+  await expect(cue).toContainText('0:16.00')
+  await markers.last().click()
+  await page.locator('#playlist-rehearse').click()
+  await expect(page.locator('#last')).toBeVisible()
+  await expect.poll(() => audio(page).evaluate(node =>
+    Math.abs(node.currentTime + Number(document.querySelector('#last').textContent) - 21)
+  )).toBeLessThan(1.5)
+  await page.keyboard.press('Escape')
+  await page.locator('#playlist-open').click()
+  await page.locator('#ny-back').click()
+  await track(page, 2).click()
+  await expect(cue).toContainText('0:20.00')
 })
 
 test('midnight sync is explicitly armed, checks the clock and can be disarmed', async ({ page }) => {
@@ -210,7 +285,12 @@ test('the ten-second rehearsal lines up the selected cue and cancellation stops 
 
 test('an armed late join seeks to the live position, rewinds a lead, then crosses midnight at normal speed', async ({ page }) => {
   await open(page)
-  await page.clock.fastForward(1_791_000)
+  await track(page, 1).click()
+  await expectPlaying(page, 1)
+  await page.locator('#playlist-play').click()
+  await expect(audio(page)).toHaveJSProperty('paused', true)
+  const now = await page.evaluate(()=>Date.now())
+  await page.clock.fastForward(Date.parse('2026-12-31T14:59:51Z') - now)
   await page.locator('#playlist-arm').click()
   await expectPlaying(page, 1)
   const drift = () => audio(page).evaluate((node, cue) => Math.abs(
@@ -227,6 +307,8 @@ test('an armed late join seeks to the live position, rewinds a lead, then crosse
 
 test('a late clock response after disarming cannot cancel or move the rehearsal', async ({ page }) => {
   await open(page)
+  await track(page, 1).click()
+  await expectPlaying(page, 1)
   let release
   const delayed = new Promise(resolve => { release = resolve })
   await page.route('**/api/playlist/time', async route => {

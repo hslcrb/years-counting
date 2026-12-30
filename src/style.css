@@ -231,3 +231,65 @@ footer {
   footer { padding: 4px 0 }
   #last { font-size: 31vh }
 }
+
+
+/* The toolbar width changes when the live chat pane opens. */
+#stage > header { container: toolbar / inline-size; min-width: 0 }
+#brand-name:empty { display: none }
+#stage .actions { flex: none; align-items: center }
+#stage .actions button { height: var(--tool,46px) }
+#stage .actions button:where(:not(#customize,[data-mesh-account])) { width: var(--tool,46px) }
+.rolling-link, #stage .actions button[data-mesh-account] {
+  flex: none; width: auto; display: inline-flex; align-items: center; justify-content: center;
+  white-space: nowrap; height: var(--tool,46px); border-radius: 99px; gap: 8px;
+  font-size: 15px; font-weight: 680; letter-spacing: -.025em; padding: 0 17px 0 14px;
+}
+.rolling-link {
+  text-decoration: none; color: #ffe9af; background: linear-gradient(130deg,#49392cfa,#201c23e8);
+  border: 1px solid #f6c96575; box-shadow: inset 0 1px #fff4ce1a;
+}
+.rolling-link svg {
+  width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.rolling-link:hover { background: #4b3c31; border-color: #ffde8e }
+.rolling-link:focus-visible { outline: 3px solid #ffde8e; outline-offset: 4px }
+#stage .actions button[data-mesh-account] { position: relative; background: white; color: #1f2532; border-color: #fff }
+#stage .actions button[data-mesh-account]:hover { background: #e7f0ff; border-color: #99c6ff }
+[data-mesh-account] svg { stroke: none; width: 19px; height: 19px; flex: none }
+[data-mesh-account][data-signed-in]::after {
+  position: absolute; content: ''; width: 9px; height: 9px; border-radius: 50%;
+  bottom: -1px; right: 0; border: 2px solid #102037; background: #42ebb7;
+}
+@media (max-height: 580px) and (orientation: landscape) {
+  .actions, .brand { --tool: 34px }
+}
+@container toolbar (max-width: 735px) {
+  #stage .actions { gap: 6px }
+  .actions, .brand { --tool: 38px }
+  #stage .actions svg, .rolling-link svg { width: 18px; height: 18px }
+  #stage .actions :is(button[data-mesh-account],#customize), .rolling-link {
+    font-size: 13px; gap: 5px; padding: 0 11px;
+  }
+}
+@container toolbar (max-width: 555px) {
+  #stage .actions :is(button[data-mesh-account],#customize) { padding: 0; width: var(--tool) }
+  #stage .actions :is(button[data-mesh-account],#customize) span { display: none }
+  #stage .brand { gap: 6px; margin-right: 6px }
+}
+@container toolbar (max-width: 438px) {
+  .brand img { display: none }
+  #stage .actions { gap: 5px }
+  .rolling-link { font-size: 12px; padding: 0 8px; gap: 4px }
+  #brand-name:not(:empty) + .rolling-link { width: var(--tool); padding: 0; gap: 0; font-size: 0 }
+}
+@container toolbar (max-width: 353px) {
+  .actions, .brand { --tool: 34px }
+  #stage .actions { gap: 3px }
+  .rolling-link { padding: 0 6px }
+  #brand-name:empty + .rolling-link svg { display: none }
+}
+@container toolbar (max-width: 306px) {
+  .actions, .brand { --tool: 32px }
+  #stage .brand { gap: 4px; margin-right: 4px; font-size: 13px }
+}

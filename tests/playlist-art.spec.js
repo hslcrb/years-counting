@@ -1,6 +1,7 @@
 import { readdirSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { tracks } from '../worker/playlist-catalog.js'
+import { moods } from '../src/moods.js'
 
 test.use({ reducedMotion: 'reduce', serviceWorkers: 'block', viewport: { width: 1280, height: 900 } })
 
@@ -42,7 +43,7 @@ const row = (page, id) => page.locator('#playlist-list [data-track="' + id + '"]
 async function open(page) {
   await page.locator('#playlist-open').click()
   await expect(page.locator('#playlist-panel')).toBeVisible()
-  await expect(page.locator('#playlist-like')).toBeVisible()
+  await expect(page.locator('#playlist-query')).toBeVisible()
 }
 
 test.beforeEach(async ({ page, baseURL }) => {
@@ -61,6 +62,8 @@ test.beforeEach(async ({ page, baseURL }) => {
     const id = url.pathname.match(/^\/api\/playlist\/(\d+)$/)?.[1]
     const track = id && tracks.find(track => track.id === Number(id))
     if (track) return serveSilence(route, track.duration)
+    if (/^\/api\/playlist\/\d+\/captions$/.test(url.pathname))
+      return route.fulfill({ json: [[0,'시험 시작'],[10,'열 번째 초'],[15,'']] })
     if (url.pathname.startsWith('/api/') || request.resourceType() === 'media') return route.abort()
     return route.continue()
   })
@@ -68,19 +71,28 @@ test.beforeEach(async ({ page, baseURL }) => {
   await open(page)
 })
 
-test('all 71 rows decode the local artwork for their own numeric ID', async ({ page }) => {
+test('the five mood tabs cover all 71 IDs exactly once and each image decodes from local artwork', async ({ page }) => {
   expect(tracks).toHaveLength(71)
-  await expect(rows(page)).toHaveCount(tracks.length)
-  const images = await rows(page).evaluateAll(nodes => Promise.all(nodes.map(async node => {
-    const id = Number(node.dataset.track)
-    const img = node.querySelector('img')
-    if (!img) throw Error('Missing artwork for track ' + id)
-    // Request offscreen lazy images too. A 200 HTML fallback must fail decoding.
-    img.loading = 'eager'
-    await img.decode()
-    return { id, src: img.getAttribute('src'), width: img.naturalWidth, height: img.naturalHeight }
-  })))
-  expect(images.map(image => image.id)).toEqual(tracks.map(track => track.id))
+  await expect(page.locator('#playlist-panel').getByRole('tab')).toHaveCount(5)
+  const images = []
+  for (const [label,ids] of moods) {
+    const tab = page.getByRole('tab', { name:label, exact:true })
+    await tab.click()
+    await expect(tab).toHaveAttribute('aria-selected','true')
+    await expect(rows(page)).toHaveCount(ids.length)
+    const decoded = await rows(page).evaluateAll(nodes => Promise.all(nodes.map(async node => {
+      const id = Number(node.dataset.track)
+      const img = node.querySelector('img')
+      if (!img) throw Error('Missing artwork for track ' + id)
+      // Request offscreen lazy images too. A 200 HTML fallback must fail decoding.
+      img.loading = 'eager'
+      await img.decode()
+      return { id, src: img.getAttribute('src'), width: img.naturalWidth, height: img.naturalHeight }
+    })))
+    expect(decoded.map(item=>item.id)).toEqual(ids)
+    images.push(...decoded)
+  }
+  expect(images.map(image => image.id).sort((a,b)=>a-b)).toEqual(tracks.map(track => track.id))
   for (const { id, src, width, height } of images) {
     expect(src, 'artwork for track ' + id).toBe(artwork.get(id))
     expect(Math.min(width, height), src).toBeGreaterThanOrEqual(64)
@@ -97,12 +109,13 @@ test('artist search, current-track like, favorites and removal survive a full re
   await expect(row(page, selected.id)).toContainText(selected.title)
   await row(page, selected.id).click()
   await expect(page.locator('#playlist-audio')).toHaveAttribute('src', '/api/playlist/' + selected.id)
-  await search.clear()
-  await expect(rows(page)).toHaveCount(tracks.length)
   await expect(like).toHaveAttribute('aria-pressed', 'false')
   await like.click()
   await expect(like).toHaveAttribute('aria-pressed', 'true')
+  await page.locator('#ny-back').click()
+  await expect(search).toHaveValue(selected.artist)
   await favorites.click()
+  await expect(search).toHaveValue('')
   await expect(rows(page)).toHaveCount(1)
   await expect(row(page, selected.id)).toBeVisible()
 
@@ -115,28 +128,32 @@ test('artist search, current-track like, favorites and removal survive a full re
   await row(page, selected.id).click()
   await expect(like).toHaveAttribute('aria-pressed', 'true')
   await like.click()
+  await page.locator('#ny-back').click()
   await expect(rows(page)).toHaveCount(0)
+  await expect(page.locator('.pl-empty')).toBeVisible()
 
   await page.reload()
   await open(page)
-  if (await favorites.getAttribute('aria-pressed') === 'true') await favorites.click()
-  await expect(rows(page)).toHaveCount(tracks.length)
+  await favorites.click()
+  await expect(rows(page)).toHaveCount(0)
+  await search.fill(String(selected.id))
+  await expect(rows(page)).toHaveCount(1)
   await row(page, selected.id).click()
   await expect(like).toHaveAttribute('aria-pressed', 'false')
 })
 
-test('next and previous update the cover stack, and keyboard sliders change the paused media', async ({ page }) => {
+test('selected cover remains in the detailed view and keyboard sliders change the paused media', async ({ page }) => {
   const audio = page.locator('#playlist-audio')
   const stack = page.locator('#playlist-stack')
   const seek = page.getByRole('slider', { name: '재생 위치', exact: true })
   const volume = page.getByRole('slider', { name: '음량', exact: true })
+  const id = moods[0][1][0]
+  await row(page, id).click()
   await expect(stack).toBeVisible()
-  for (const [button, item] of [['next', tracks[1]], ['prev', tracks[0]]]) {
-    await page.locator('#playlist-' + button).click()
-    await expect(audio).toHaveAttribute('src', '/api/playlist/' + item.id)
-    await expect(audio).toHaveJSProperty('paused', false)
-    await expect(stack.locator('img[src="' + artwork.get(item.id) + '"]').first()).toBeVisible()
-  }
+  await expect(audio).toHaveAttribute('src', '/api/playlist/' + id)
+  await expect(audio).toHaveJSProperty('paused', false)
+  await expect.poll(() => audio.evaluate(node => node.readyState)).toBeGreaterThanOrEqual(2)
+  await expect(stack.locator('img')).toHaveAttribute('src', artwork.get(id))
   await page.locator('#playlist-play').click()
   await expect(audio).toHaveJSProperty('paused', true)
   const before = await audio.evaluate(node => ({ time: node.currentTime, volume: node.volume }))
@@ -152,15 +169,15 @@ test('next and previous update the cover stack, and keyboard sliders change the 
   await expect(page.locator('#playlist-arm')).toHaveAttribute('aria-pressed', 'false')
 })
 
-test('a horizontal swipe changes song and the volume thumb follows its value', async ({ page }) => {
-  const sleeve = page.locator('#playlist-stack .pl-sleeve:not([inert])')
-  const box = await sleeve.boundingBox()
-  const start = box.x + box.width * .7, y = box.y + box.height * .6
-  await page.mouse.move(start, y)
-  await page.mouse.down()
-  await page.mouse.move(start - 120, y, { steps: 10 })
-  await page.mouse.up()
-  await expect(page.locator('#playlist-title')).toHaveText(tracks[1].title)
+test('random selection opens its own cover and the volume thumb follows its value', async ({ page }) => {
+  await page.locator('#ny-random').click()
+  const audio = page.locator('#playlist-audio')
+  await expect(audio).toHaveJSProperty('paused', false)
+  const id = Number((await audio.getAttribute('src')).split('/').pop())
+  const current = tracks.find(item=>item.id === id)
+  expect(current).toBeDefined()
+  await expect(page.locator('#playlist-title')).toHaveText(current.title)
+  await expect(page.locator('#playlist-stack img')).toHaveAttribute('src',artwork.get(current.id))
   const volume = page.locator('#playlist-volume')
   const bounds = await volume.boundingBox()
   const thumb = await volume.getByRole('slider').boundingBox()
@@ -170,15 +187,21 @@ test('a horizontal swipe changes song and the volume thumb follows its value', a
 for (const [width, height] of [[320, 568], [390, 844], [568, 270], [844, 390]]) {
   test('player controls stay reachable at ' + width + '×' + height, async ({ page }) => {
     await page.setViewportSize({ width, height })
-    for (const id of ['close', 'like', 'play', 'arm', 'rehearse', 'query', 'favorites']) {
-      const button = page.locator('#playlist-' + id)
+    async function reachable(selector) {
+      const button = page.locator(selector)
+      await button.scrollIntoViewIfNeeded()
       await expect(button).toBeInViewport()
       await expect.poll(() => button.evaluate(el => {
         const { x, y, width, height } = el.getBoundingClientRect()
         return el.contains(document.elementFromPoint(x + width / 2, y + height / 2))
-      })).toBe(true)
+      }), {message:selector}).toBe(true)
     }
-    await expect(row(page, 1)).toBeInViewport()
+    for (const id of ['close','query','favorites']) await reachable('#playlist-' + id)
+    await rows(page).first().click()
+    for (const id of ['like','play','arm','rehearse']) await reachable('#playlist-' + id)
+    for (const id of ['auto','subtitles','back']) await reachable('#ny-' + id)
+    await page.locator('#ny-back').click()
+    await expect(page.locator('#playlist-query')).toBeVisible()
     await page.locator('#playlist-close').click()
     await expect(page.locator('#open-chat')).toBeVisible()
   })

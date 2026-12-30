@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10172a">
+  <title>2027 롤링페이퍼</title>
+  <meta name="description" content="다섯 공간에서 함께 쓰는 커다란 새해 편지. 마음에 드는 자리에 2027년 첫인사를 남겨 보세요.">
+  <link rel="icon" href="/spark.svg">
+  <link rel="canonical" href="https://newyear.rhee.life/rolling/">
+  <link rel="preload" href="/rolling/ink.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/rolling/sheet.webp" as="image">
+  <link rel="stylesheet" href="/rolling/desk.css">
+  <script type="module" src="/radio.js"></script>
+  <script type="module" src="/rolling/desk.js"></script>
+</head>
+<body>
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <symbol id="left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+    <symbol id="pen" viewBox="0 0 24 24"><path d="m3 21 1-5L17 3a2.8 2.8 0 0 1 4 4L8 20l-5 1ZM15 5l4 4M4 16l4 4"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="google" viewBox="0 0 24 24">
+      <g stroke="none">
+        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.09-1.92 3.27-4.75 3.27-8.1Z"/>
+        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.29-2.65l-3.57-2.77c-.99.66-2.25 1.05-3.72 1.05a6.6 6.6 0 0 1-6.21-4.56H2.1v2.84A11 11 0 0 0 12 23Z"/>
+        <path fill="#FBBC05" d="M5.79 14.07a6.7 6.7 0 0 1 0-4.14V7.09H2.1a11.02 11.02 0 0 0 0 9.82Z"/>
+        <path fill="#EA4335" d="M12 5.37c1.62 0 3.06.56 4.21 1.65l3.15-3.15A10.58 10.58 0 0 0 12 1c-4.32 0-8.06 2.48-9.9 6.09l3.69 2.84A6.6 6.6 0 0 1 12 5.37Z"/>
+      </g>
+    </symbol>
+  </svg>
+  <header>
+    <a class="back" href="/" aria-label="카운트다운으로"><svg><use href="#left"/></svg><span>카운트다운</span></a>
+    <h1>롤링페이퍼</h1>
+    <a class="login" id="login" href="/api/mesh/login?return=rolling"><svg><use href="#google"/></svg>Google 로그인</a>
+    <button id="mine" hidden>내 쪽지</button>
+  </header>
+  <main>
+    <div class="tools">
+      <div id="state" role="status">종이를 펼치는 중…</div>
+      <div class="zoom" role="group" aria-label="종이 크기">
+        <button type="button" id="smaller" aria-label="축소">−</button>
+        <button type="button" id="scale" title="원래 크기">100%</button>
+        <button type="button" id="larger" aria-label="확대">+</button>
+      </div>
+      <button id="write" disabled><svg><use href="#pen"/></svg>쪽지 쓰기</button>
+    </div>
+    <div class="desk" id="desk" role="region" aria-label="롤링페이퍼" tabindex="0">
+      <div class="sheet" id="sheet">
+        <div class="letterhead">
+          <div>
+            <h2>우리의 <em>2027</em></h2>
+            <p>새해를 맞는 우리에게, 빈자리에 한마디씩.</p>
+          </div>
+          <svg class="ink" role="img" aria-label="2027년 1월 1일 서울" viewBox="0 0 222 95">
+            <g transform="rotate(-10 174 47)">
+              <g fill="none" stroke="currentColor" stroke-width="1.8">
+                <circle cx="173" cy="47" r="43"/>
+                <circle cx="173" cy="47" r="39" stroke-dasharray="1.3 4.2"/>
+                <path d="M137 33h72M137 60h72M171 14l2 5h6l-5 3 2 5-5-3-5 3 2-5-5-3h6Z"/>
+                <path d="M10 22q20 17 40 0t40 0t40 0M10 33q20 17 40 0t40 0t40 0M10 44q20 17 40 0t40 0t40 0M10 55q20 17 40 0t40 0t40 0"/>
+              </g>
+              <text x="173" y="51" text-anchor="middle">2027.01.01</text>
+              <text x="173" y="74" text-anchor="middle" font-size="11" letter-spacing="1">SEOUL</text>
+            </g>
+          </svg>
+        </div>
+        <div id="notes" role="group" aria-label="쪽지와 빈자리"></div>
+        <div class="tail"><span>2026 — 2027</span><span id="folio"></span></div>
+      </div>
+    </div>
+    <nav aria-label="롤링페이퍼 장 넘기기">
+      <button id="previous" disabled aria-label="앞장"><svg><use href="#left"/></svg></button>
+      <span id="page">1 / 1</span>
+      <button id="next" disabled aria-label="뒷장"><svg><use href="#left"/></svg></button>
+    </nav>
+  </main>
+  <noscript>쪽지를 읽고 쓰려면 자바스크립트를 켜 주세요.</noscript>
+  <dialog id="editor" aria-labelledby="editorTitle">
+    <form id="compose">
+      <div class="row"><h2 id="editorTitle">새해 인사 쓰기</h2><button type="button" data-close aria-label="닫기"><svg><use href="#close"/></svg></button></div>
+      <fieldset id="colors"><legend>쪽지 색</legend></fieldset>
+      <div class="stationery" id="preview" data-color="lemon">
+        <textarea name="text" placeholder="새해에는 우리…" aria-label="쪽지 내용" maxlength="160" rows="5" required></textarea>
+        <div class="row"><output id="count">0 / 160</output><label>보낸 이 <input name="from" maxlength="14" value="익명" required autocomplete="off"></label></div>
+      </div>
+      <p class="sub">다섯 공간에서 누구나 읽을 수 있어요. 실명이나 연락처는 적지 마세요. 한 계정당 12장까지 남길 수 있어요.</p>
+      <p role="alert"></p>
+      <button class="commit" id="publish">이 자리에 붙이기</button>
+    </form>
+  </dialog>
+  <dialog id="reader" aria-labelledby="readerTitle">
+    <div class="row"><h2 id="readerTitle">쪽지 읽기</h2><button type="button" data-close aria-label="닫기"><svg><use href="#close"/></svg></button></div>
+    <div id="reading" class="stationery"><div id="message"></div><div id="signature"></div></div>
+    <div class="row"><time></time><button id="act">신고하기</button></div>
+    <p role="alert"></p>
+  </dialog>
+  <dialog id="library" aria-labelledby="libraryTitle">
+    <div class="row"><h2 id="libraryTitle">내 쪽지</h2><button type="button" data-close aria-label="닫기"><svg><use href="#close"/></svg></button></div>
+    <div id="owned"></div>
+  </dialog>
+  <dialog id="access" aria-labelledby="accessTitle">
+    <div class="row"><h2 id="accessTitle">함께 쓰는 롤링페이퍼</h2><button type="button" data-close aria-label="닫기"><svg><use href="#close"/></svg></button></div>
+    <p>쪽지를 쓰거나 신고하려면 Google로 로그인해 주세요. 아듀 2026 계정을 그대로 사용해요.</p>
+    <a class="login" href="/api/mesh/login?return=rolling"><svg><use href="#google"/></svg>Google 로그인</a>
+  </dialog>
+  <div id="notice" role="status"></div>
+</body>
+</html>

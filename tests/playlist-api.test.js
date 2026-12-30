@@ -39,6 +39,7 @@ const assets = `
         'Set-Cookie':'do-not-send=1', 'X-Private':'do-not-send',
         'Link':'<https://private.invalid/>', 'Access-Control-Allow-Origin':'*'
       }
+      if(url.pathname==='/1/text.json')return new Response(JSON.stringify([[3.5,'caption']]),{headers})
       const [,idString,file] = url.pathname.split('/')
       const id = Number(idString)
       const part = parseInt(file,10)
@@ -248,4 +249,17 @@ test('four concurrent tiny seeks issue exactly four part fetches with no full-fi
   }))
   const expectedPaths=ids.map(id=>'/'+id+'/'+Math.floor((sizes[id-1]/2+3)/partBytes)+'.bin')
   assert.deepEqual((await requests()).sort(),expectedPaths.sort())
+})
+
+test('only same-origin numeric caption requests can read the private text binding', async () => {
+  await requests()
+  const response = await send('/1/captions', {Cookie:'private', Authorization:'private'})
+  assert.equal(response.status,200)
+  assert.match(response.headers.get('Content-Type'),/^application\/json/)
+  assert.equal(response.headers.has('Content-Disposition'),false)
+  assert.deepEqual(await response.json(),[[3.5,'caption']])
+  assert.equal((await send('/1/captions',{'Sec-Fetch-Site':'cross-site'})).status,403)
+  assert.equal((await send('/01/captions')).status,404)
+  assert.equal((await send('/1/captions?q=test')).status,400)
+  assert.deepEqual(await requests(),['/1/text.json'])
 })

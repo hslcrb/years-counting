@@ -5,7 +5,7 @@ import { resolve, join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { tracks } from '../worker/playlist-catalog.js'
 
-const [source, output] = process.argv.slice(2)
+const [source, output, captions] = process.argv.slice(2)
 if (!source || !output) throw Error('Expected numbered inputs and an empty staging directory')
 const bank = fileURLToPath(new URL('.', import.meta.url))
 const app = await realpath(join(bank, '..'))
@@ -22,6 +22,16 @@ for (const { id } of tracks) {
   sizes.push(data.length)
   const dir = join(media, String(id))
   await mkdir(dir, { mode:0o700 })
+  if (captions) {
+    const text = await readFile(resolve(captions, id + '.json'))
+    const data = JSON.parse(text)
+    if (text.length > 96 * 1024 || !Array.isArray(data) || !data.length ||
+        data.some(([time, line], index) => !Number.isFinite(time) || time < 0 ||
+          (index && time <= data[index - 1][0]) || typeof line !== 'string' || line.length > 300)) {
+      throw Error('Invalid captions for ' + id)
+    }
+    await writeFile(join(dir, 'text.json'), text, { flag:'wx', mode:0o600 })
+  }
   for (let i = 0; i * partSize < data.length; i++) {
     const bytes = data.subarray(i * partSize, (i + 1) * partSize)
     await writeFile(join(dir, i + '.bin'), bytes, { flag:'wx', mode:0o600 })

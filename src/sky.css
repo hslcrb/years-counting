@@ -1,0 +1,8 @@
+/* Match the custom theme controls already applied to the two Canvas layers. */
+#sky #bloom { pointer-events: none; mix-blend-mode: screen }
+.painted #bloom { filter: hue-rotate(var(--tint)) }
+#stage.tuned #bloom {
+  opacity: var(--t-fxOpacity);
+  filter: hue-rotate(calc(var(--tint, 0deg) + var(--t-fxHue)));
+}
+#stage.daylight #bloom { mix-blend-mode: multiply; opacity: calc(.64 * var(--t-fxOpacity, 1)) }

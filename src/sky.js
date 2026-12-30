@@ -1,7 +1,9 @@
 import gsap from 'gsap'
+import { shellLayout, pixelScale } from './sky-shapes.js'
+import './sky.css'
 
 const blue = ['#477bff', '#669fff', '#aecfff', '#edf6ff']
-const violet = ['#705dff', '#998fff', '#c7c5ff', '#f5efff']
+const violet = ['#4169ed', '#82a3ff', '#b5cfff', '#e5f2ff']
 const silver = ['#7198ff', '#a2c5ff', '#d8e5ff', '#ffffff']
 
 function randomStream() {
@@ -89,9 +91,7 @@ function exposure(ctx, random, x, y, size, palette, power) {
 function paintNight(ctx, w, h, mode) {
   if (mode === 'off') return
   const rand = randomStream()
-  const small = w < 760 && w < h
-  const r = Math.min(.18*w,.28*h)
-  for (let i = 0; i < w*h/900; i++) {
+  for (let i = 0; i < Math.min(w*h/900, 2500); i++) {
     const x = rand()*w, y = rand()*h
     const radius = .26+rand()**5*1.04
     const a = .15+rand()*.65
@@ -104,16 +104,8 @@ function paintNight(ctx, w, h, mode) {
     }
   }
   if (mode === 'stars') return
-  if (small) {
-    exposure(ctx,rand,w*.095,h*.21,r*1.45,blue,.94)
-    exposure(ctx,rand,w*.91,h*.25,r*1.22,violet,.9)
-    exposure(ctx,rand,w*.83,h*.82,r*.84,silver,.54)
-  } else {
-    exposure(ctx,rand,w*.134,h*.325,r,blue,1)
-    exposure(ctx,rand,w*.833,h*.248,r*.8,violet,.93)
-    exposure(ctx,rand,w*.94,h*.38,r*.48,silver,.68)
-    exposure(ctx,rand,w*.265,h*.19,r*.37,silver,.48)
-  }
+  const palettes = [blue,violet,silver,silver]
+  shellLayout(w,h).forEach(([x,y,r,power],i) => exposure(ctx,rand,x,y,r,palettes[i],power))
 }
 
 function particle(radius) {
@@ -126,39 +118,55 @@ function particle(radius) {
 export function setupSky(reduce) {
   const stars = document.querySelector('#stars').getContext('2d')
   const effects = document.querySelector('#shells').getContext('2d')
-  let width, height, glints
+  const low = navigator.deviceMemory <= 4 || navigator.hardwareConcurrency <= 4
+  const bloom = document.createElement('canvas')
+  bloom.id = 'bloom'
+  let width, height, glints, renderer
+  let inView = true, requested = false, lastFrame = -1, lastPaint = -1
+  let frameInterval = 1 / (low ? 24 : 30), slowFrames = 0, skyTime = 0
+  const moving = () => mode === 'fireworks' && inView && !reduce.matches && !document.hidden
   let active = []
   let nextBurst = 0
   let celebration = false
   let mode = 'fireworks'
 
+  function background() {
+    const live = renderer && mode === 'fireworks' && !reduce.matches
+    bloom.hidden = !live || !inView || document.hidden
+    stars.clearRect(0,0,width,height)
+    paintNight(stars,width,height,live ? 'stars' : mode)
+  }
+
   function resize() {
     width = stars.canvas.clientWidth
     height = stars.canvas.clientHeight
-    const scale = Math.min(devicePixelRatio, 2, 2800/Math.max(width,height))
+    const scale = pixelScale(width,height,devicePixelRatio,low)
     for (const ctx of [stars,effects]) {
       ctx.canvas.width = Math.max(1, Math.round(width*scale))
       ctx.canvas.height = Math.max(1, Math.round(height*scale))
       ctx.scale(scale,scale)
     }
-    paintNight(stars,width,height,mode)
+    renderer?.resize(width,height)
+    background()
     effects.globalCompositeOperation = 'lighter'
   }
 
   function launch(x, y, scale = 1) {
-    if (reduce.matches || mode !== 'fireworks') return
+    if (!moving()) return
     const radius = Math.min(width*.25,height*.26)*scale
     const shell = {
       x, y, age: 0, palette: [blue,violet,silver][Math.floor(Math.random()*3)],
-      sparks: Array.from({length: 96}, () => particle(radius)),
+      sparks: Array.from({length: low ? 60 : 96}, () => particle(radius)),
     }
-    if (active.length >= 8) active.shift()
+    if (active.length >= (low ? 4 : 7)) active.shift()
     active.push(shell)
     gsap.to(shell,{ age: 1, ease: 'none', duration: 1.9 })
     gsap.ticker.add(paint)
   }
 
-  function paint() {
+  function paint(time) {
+    if (active.length && time-lastPaint < frameInterval - .001) return
+    lastPaint = time
     effects.clearRect(0,0,width,height)
     active = active.filter(s => s.age<1)
     if (!active.length) {
@@ -188,25 +196,70 @@ export function setupSky(reduce) {
     }
   }
 
-  function auto(time) {
-    if (time < nextBurst) return
+  function auto(time,delta) {
+    // The preference can flip before its change event on busy compositors.
+    if (reduce.matches) { background(); motion(); return }
+    if (renderer && time-lastFrame >= frameInterval - .001) {
+      // Prefer the timer over particles if the main thread is falling behind.
+      slowFrames = Math.min(24, Math.max(0, slowFrames + (delta > 52 ? 3 : -1)))
+      frameInterval = 1 / (slowFrames >= 12 ? 16 : low ? 24 : 30)
+      skyTime += lastFrame < 0 ? 0 : Math.min(time-lastFrame, .1)
+      renderer.render(skyTime)
+      lastFrame = time
+    }
+    if (time < nextBurst || (renderer && !celebration)) return
     nextBurst = time + (celebration ? .34 : 3.2 + Math.random()*2)
     const side = Math.random() < .5 ? .04 : .75
     launch(width*(side+.21*Math.random()),height*(.11+.72*Math.random()),celebration ? 1.25 : .58)
   }
 
+  async function installBloom() {
+    if (requested || !moving() || navigator.connection?.saveData) return
+    requested = true
+    const gl = bloom.getContext('webgl2', {
+      alpha:true, antialias:false, stencil:false, depth:false,
+      powerPreference:'low-power', preserveDrawingBuffer:false,
+    })
+    if (!gl) return
+    bloom.addEventListener('webglcontextlost', () => {
+      renderer = null
+      bloom.remove()
+      background()
+    }, {once:true})
+    try {
+      const {skyRenderer} = await import('./sky-fireworks.js')
+      const next = await skyRenderer(gl,low)
+      if (gl.isContextLost()) return
+      next.resize(width,height)
+      effects.canvas.before(bloom)
+      renderer = next
+      background()
+      if (moving()) renderer.render(skyTime)
+    } catch {
+      // App assets may be unavailable right after deploy. Leave the original
+      // Canvas sky and timed bursts running without retrying on every tick.
+      gl.getExtension('WEBGL_lose_context')?.loseContext()
+    }
+  }
+
   function motion() {
-    if (reduce.matches || mode !== 'fireworks') {
+    if (!moving()) {
       active = []
-      paint()
+      effects.clearRect(0,0,width,height)
+      gsap.ticker.remove(paint)
       gsap.ticker.remove(auto)
       glints?.revert()
+      glints = null
       return
     }
-    glints = gsap.to('.shine',{scale: .5, rotation: 36, opacity: .6, duration: 1.6,
+    glints ??= gsap.to('.shine',{scale: .5, rotation: 36, opacity: .6, duration: 1.6,
       stagger: .8, yoyo: true, repeat: -1, ease: 'sine.inOut'})
     nextBurst = gsap.ticker.time + 2.8
     gsap.ticker.add(auto)
+    if (!requested) {
+      if (window.requestIdleCallback) window.requestIdleCallback(installBloom, {timeout: 1050})
+      else setTimeout(installBloom, 100)
+    }
   }
 
   resize()
@@ -217,12 +270,25 @@ export function setupSky(reduce) {
   document.addEventListener('look-effects', ({ detail }) => {
     if (detail === mode) return
     mode = detail
-    resize()
+    background()
     motion()
   })
-  reduce.addEventListener('change',motion)
+  reduce.addEventListener('change', () => { background(); motion() })
+  new IntersectionObserver(([entry]) => {
+    if (inView === entry.isIntersecting) return
+    inView = entry.isIntersecting
+    bloom.hidden = !moving()
+    motion()
+  }).observe(stars.canvas)
+  document.addEventListener('visibilitychange', () => {
+    bloom.hidden = !moving()
+    motion()
+  })
   document.addEventListener('click', e => {
-    if (e.target.closest('#stage') && !document.body.classList.contains('designing') && !e.target.closest('button, a, aside, dialog, #theater, #playlist')) launch(e.pageX,e.pageY)
+    if (document.body.classList.contains('designing') || !e.target.closest('#stage')) return
+    if (e.target.closest('button, a, aside, dialog, #theater, #playlist, form, input, textarea, [role=button], [contenteditable]')) return
+    const rect = stars.canvas.getBoundingClientRect()
+    launch((e.clientX-rect.left)*width/rect.width, (e.clientY-rect.top)*height/rect.height)
   })
   return phase => {
     celebration = phase === 'celebrate'

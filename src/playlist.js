@@ -1,6 +1,8 @@
 import { newYearTargetMs, planSync } from './midnight-sync.js'
 import { mountPlaylist } from './playlist-view.jsx'
 import { positionPlaylist } from './playlist-position.js'
+import { lyrics } from './lyrics.js'
+import { nextSong } from './moods.js'
 import './playlist.css'
 
 const kst = ms => new Date(ms + 9 * 3600000).toISOString().slice(11, 22)
@@ -16,8 +18,30 @@ export function setupPlaylist(clock, preview) {
 
   let tracks = [], track, session, loading = false
   let run = 0, busy = false, lastDraw = 0, timer, lastCheck = -Infinity
-  const view = mountPlaylist({ show, load, listen, step, toggle, seek, schedule,
+  let customCue, auto = true
+  const recent = []
+  const preference = 'ny27.autoplay'
+  try { auto = localStorage.getItem(preference) !== 'off' } catch {}
+  const cue = () => customCue ?? track.cue
+  const view = mountPlaylist({ show, load, listen, toggle, seek, schedule,
+    rate: () => audio.playbackRate,
+    autoplay: () => {
+      auto = !auto
+      try { localStorage.setItem(preference, auto ? 'on' : 'off') } catch {}
+      view.update({ auto })
+    },
+    jump: () => listen(track, cue()),
+    captions: () => subtitles.toggle(),
+    retryText: () => subtitles.load(track),
+    pickCue: seconds => {
+      if (session) cancel()
+      customCue = seconds
+      view.update({ cue:cue() })
+      listen(track, Math.max(0, cue() - 2))
+    },
+    readVolume: () => audio.volume,
     volume: level => { audio.volume = level } })
+  const subtitles = lyrics(audio, document.getElementById('stage'), view)
   const refresh = positionPlaylist()
   const root = document.getElementById('playlist')
   const panel = find('panel')
@@ -25,6 +49,7 @@ export function setupPlaylist(clock, preview) {
   const progress = () => view.progress(audio.currentTime || 0)
 
   function show(expand) {
+    document.querySelector('#stage').toggleAttribute('data-selecting',expand)
     view.show(expand)
     refresh()
     find(expand ? 'drag' : 'open').focus({ preventScroll: true })
@@ -38,12 +63,22 @@ export function setupPlaylist(clock, preview) {
     root.toggleAttribute('data-playing', playing)
     const label = armed ? '예약 · ' : session?.mode === 'preview' ? '미리듣기 · ' : ''
     const mini = track && (armed || playing || audio.src) ? label + track.title : ''
-    view.update({ tracks, track, playing, armed, mini })
+    view.update({ tracks, track, auto, playing, armed, mini, cue:track && cue(), hasAudio:!!audio.src })
+    if (audio.src) document.dispatchEvent(new CustomEvent('ny:transport', { detail: transport }))
+  }
+
+  const transport = {
+    read: () => ({id:track.id, position:audio.currentTime,
+      mode: session?.mode === 'midnight' && audio.paused ? 'armed' : audio.ended ? 'ended' : audio.paused || audio.muted ? 'paused' : 'playing'}),
+    control: action => {
+      if (action === 'pause' && (!audio.paused || session)) toggle()
+      if (action === 'play' && audio.paused && !session && !audio.ended) listen(track)
+    },
   }
 
   function startText() {
     const year = Number(document.body.dataset.year) || 2027
-    return '서울 ' + kst(newYearTargetMs(year) - Math.round(track.cue * 1000)) + ' 시작'
+    return '서울 ' + kst(newYearTargetMs(year) - Math.round(cue() * 1000)) + ' 시작'
   }
 
   async function load() {
@@ -79,7 +114,13 @@ export function setupPlaylist(clock, preview) {
   }
 
   function source(item) {
+    if (track !== item) customCue = undefined
+    if (recent.at(-1) !== item.id) {
+      recent.push(item.id)
+      if (recent.length > 9) recent.shift()
+    }
     track = item
+    subtitles.load(item)
     const path = '/api/playlist/' + item.id
     if (audio.getAttribute('src') !== path || audio.error) {
       audio.preload = 'auto'
@@ -118,14 +159,6 @@ export function setupPlaylist(clock, preview) {
     start()
   }
 
-  function step(direction) {
-    const index = (tracks.indexOf(track) + direction + tracks.length) % tracks.length
-    listen(tracks[index], 0)
-    const list = find('list')
-    const row = list.querySelector('[data-track="' + track.id + '"]')
-    if (row && !panel.hidden) list.scrollTop += row.getBoundingClientRect().top - list.getBoundingClientRect().top
-  }
-
   function calibrate() {
     lastCheck = performance.now()
     clock.sync()
@@ -141,7 +174,7 @@ export function setupPlaylist(clock, preview) {
       if (remaining < 30000) session.finalCheck = true
       calibrate()
     }
-    const plan = planSync({ nowMs:now, targetMs:session.target, cueSec:track.cue,
+    const plan = planSync({ nowMs:now, targetMs:session.target, cueSec:cue(),
       durationSec:track.duration, currentSec:audio.currentTime, playing:!audio.paused })
     if (plan.action === 'stop') {
       cancel()
@@ -185,7 +218,7 @@ export function setupPlaylist(clock, preview) {
     session = { mode, target, preparing:true }
     if (mode === 'midnight') calibrate()
     status('재생 준비 중…')
-    const offset = mode === 'preview' ? track.cue - 10 : track.cue - (target - now) / 1000
+    const offset = mode === 'preview' ? cue() - 10 : cue() - (target - now) / 1000
     // Start on the click, including for a future reservation. Pause the
     // silent warm-up as soon as media is ready, keeping this element primed.
     audio.muted = true
@@ -202,7 +235,7 @@ export function setupPlaylist(clock, preview) {
         session.target = Date.now() + 10000
         status('10초 뒤 하이라이트가 시작돼요.')
         show(false)
-      } else if (current < target - track.cue * 1000) {
+      } else if (current < target - cue() * 1000) {
         audio.pause()
         audio.currentTime = 0
       }
@@ -230,7 +263,27 @@ export function setupPlaylist(clock, preview) {
     progress()
   }
 
-  audio.addEventListener('ended', () => { if (session) cancel(); else step(1) })
+  // A login redirect must not unload the player or a scheduled midnight cue.
+  document.addEventListener('click', event => {
+    if (!session && (audio.paused || audio.error)) return
+    const button = event.composedPath().find(el => el.tagName === 'BUTTON')
+    if (!button) return
+    const account = button.matches('[data-mesh-account]:not([data-signed-in])')
+    const inbox = button.getRootNode().host?.localName === 'mesh-inbox' &&
+      ['Google 계정으로 로그인','다시 연결'].includes(button.textContent)
+    if (!account && !inbox) return
+    event.preventDefault()
+    event.stopImmediatePropagation()
+    window.open('/api/mesh/login','_blank','noopener,noreferrer')
+  },true)
+  audio.addEventListener('ended', () => {
+    if (auto && !session && track) {
+      const next = nextSong(tracks, track.id, recent)
+      if (next) return listen(next, 0)
+    }
+    cancel()
+    status('곡이 끝났어요. 다시 듣거나 다른 곡을 골라 보세요.')
+  })
   audio.addEventListener('error', () => { if (audio.error) failed() })
   for (const name of ['playing', 'pause']) audio.addEventListener(name, updateControls)
   document.addEventListener('keydown', event => {
@@ -250,6 +303,7 @@ export function setupPlaylist(clock, preview) {
       if (!panel.hidden) show(false)
     }
     if (session) follow(now)
+    subtitles.draw()
     if (!panel.hidden && (now - lastDraw >= 80 || now < lastDraw)) {
       progress()
       lastDraw = now
