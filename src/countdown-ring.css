@@ -18,7 +18,7 @@
 #final.ring-ready::before {
   content: '';
   position: absolute;
-  inset: 7%;
+  inset: 5%;
   border-radius: 50%;
   background: radial-gradient(circle at center,
     color-mix(in srgb, var(--dial-sky) 65%, transparent) 0 34%,
@@ -36,18 +36,18 @@
   pointer-events: none;
   stroke-linecap: round;
 }
-.countdown-ring .ring-track, .countdown-ring .ring-arc { stroke-width: 3.3 }
-.countdown-ring .ring-track { stroke: var(--dial-ink); opacity: .13 }
-.countdown-ring .ring-light { stop-color: #9cdeff }
-.countdown-ring .ring-mid { stop-color: #558dff }
-.countdown-ring .ring-deep { stop-color: #4259ff }
+.countdown-ring .ring-arc { stroke-width: 2.1 }
+.countdown-ring .ring-track { stroke-width: 1.6; opacity: .19 }
+.countdown-ring .ring-light { stop-color: #aaebff }
+.countdown-ring .ring-mid { stop-color: #5795ff }
+.countdown-ring .ring-deep { stop-color: #525fff }
 .painted .countdown-ring .ring-light { stop-color: color-mix(in srgb, var(--dial-accent) 45%, var(--dial-ink)) }
 .painted .countdown-ring .ring-mid { stop-color: color-mix(in srgb, var(--dial-accent) 78%, var(--dial-ink)) }
 .painted .countdown-ring .ring-deep { stop-color: var(--dial-accent) }
-.countdown-ring .ring-major { stroke: var(--dial-ink); stroke-width: 1.15; opacity: .76 }
-.countdown-ring .ring-minor { stroke: var(--dial-ink); stroke-width: .65; opacity: .32 }
-.countdown-ring .ring-core { fill: var(--dial-ink); stroke: var(--dial-accent); stroke-width: .85 }
-.countdown-ring .ring-halo { fill: color-mix(in srgb, var(--dial-accent) 68%, var(--dial-ink)); opacity: .28 }
+.countdown-ring .ring-major { stroke: var(--dial-ink); stroke-width: .6; opacity: .82 }
+.countdown-ring .ring-minor { stroke: var(--dial-ink); stroke-width: .34; opacity: .37 }
+.countdown-ring .ring-core { fill: var(--dial-ink); stroke: var(--dial-accent); stroke-width: .4 }
+.countdown-ring .ring-halo { fill: color-mix(in srgb, var(--dial-accent) 68%, var(--dial-ink)); opacity: .32 }
 
 #final.ring-ready #last {
   position: relative;

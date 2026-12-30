@@ -7,9 +7,13 @@ import { newYearTargetMs, planSync } from '../src/midnight-sync.js'
 test('the public list has 71 stable numeric IDs, usable cues and display metadata only', () => {
   assert.equal(tracks.length, 71)
   for (const [index, track] of tracks.entries()) {
-    assert.deepEqual(Object.keys(track).sort(), ['aliases','artist','cue','duration','id','title','wave'])
+    assert.deepEqual(Object.keys(track).sort(), ['album','aliases','art','artKind','artist','cue','duration','id','title','wave'])
     assert.equal(track.id, index + 1)
-    assert.ok(track.title.trim())
+    assert.ok(track.title.trim() && track.artist.trim() && track.album.trim())
+    assert.ok(['album', 'cover', 'symbol'].includes(track.artKind))
+    assert.match(track.art, /^\/art\/\d+\.(jpg|png|svg)$/)
+    assert.equal(Number(track.art.split('/').pop().split('.')[0]), track.id)
+    assert.ok(readFileSync(new URL('../public' + track.art, import.meta.url)).length > 200)
     for (const name of [track.title, track.artist, ...track.aliases]) {
       assert.equal(typeof name, 'string')
       assert.doesNotMatch(name, /https?:|\.flac|\.m4a|\.mp3|github|[\\/]|[?&]token=/i)

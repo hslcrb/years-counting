@@ -253,7 +253,7 @@ footer { flex-direction: column; gap: 10px }
 @media (max-width:890px) {
   body:not(.watching) #chat { width: min(100vw,440px); box-shadow: -15px 0 52px #01040b91 }
   #open-chat {
-    left: 50%; right: auto; translate: -50% 0; padding: 0 15px;
+    inset-inline: 0; margin-inline: auto; padding: 0 15px;
     width: min(460px,94vw); bottom: max(10px,env(safe-area-inset-bottom)); height: 45px;
     font-size: 13px; background: #131c32f5;
   }
@@ -278,13 +278,25 @@ footer { flex-direction: column; gap: 10px }
   .launch button, .launch #preview:not(.playing) { height: 35px; font-size: 12px; padding: 0 9px }
 }
 @media (max-height:580px) and (orientation:landscape) {
-  #open-chat { width: auto; right: 10px; left: auto; bottom: 8px; translate: 0 0; height: 32px; padding: 0 10px }
+  #open-chat { width: auto; right: 10px; left: auto; bottom: 8px; height: 32px; padding: 0 10px }
   #chat-glance, #open-chat svg:last-child, #chat-guide, .chat-mark { display: none }
   body:not(.designing) footer { padding-bottom: 8px }
   .screen-top button { text-align: center }
 }
-@media (max-height:340px) {
+/* Center the footer until its right edge reaches the floating chat button. */
+@media (max-width:890px) and (max-height:580px) and (orientation:landscape) {
+  #stage footer::before, #stage footer::after { content: ''; flex: 1 }
+  #stage footer::after { min-width: 126px }
+}
+@media (orientation:landscape) and (max-width:440px),
+       (orientation:landscape) and (521px <= height <= 580px) and (max-width:600px) {
+  #open-chat strong { display: none }
+  #stage footer::after { min-width: 58px }
+}
+@media (max-height:340px), (max-width:380px) and (orientation:landscape) {
   .below { display: none }
+}
+@media (max-height:340px) {
   .launch button, .launch #preview:not(.playing) { height: 28px }
 }
 @media (max-width:760px) and (max-height:650px) and (orientation:portrait) {

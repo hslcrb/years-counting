@@ -1,4 +1,3 @@
-import { setupPlaylist } from './playlist.js'
 import { createServerClock } from './midnight-sync.js'
 import { setupRing } from './countdown-ring.js'
 import './countdown-ring.css'
@@ -32,7 +31,11 @@ let previewStart = null
 let phase, year, simulating, lastSecond
 let transition
 const clock = createServerClock()
-const music = setupPlaylist(clock, start => { previewStart = start; render() })
+// Keep the countdown independent of the optional player and its UI dependencies.
+let music
+import('./playlist.js').then(({ setupPlaylist }) => {
+  music = setupPlaylist(clock, start => { previewStart = start; render() })
+}).catch(() => { console.warn('플레이리스트를 불러오지 못했습니다.') })
 
 function setYear(value) {
   year = value
@@ -92,7 +95,7 @@ function render() {
   const state = getState(now, elapsed === null ? null : now - elapsed)
   if (year !== state.year) setYear(state.year)
   if (phase !== state.phase || simulating !== state.preview) changeScene(state)
-  music(now, state)
+  music?.(now, state)
   const { remaining } = state
   if (phase === 'countdown') {
     const seconds = Math.floor(remaining / 1000)

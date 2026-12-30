@@ -10,7 +10,7 @@ const compatibilityDate = '2026-12-17'
 const base = 'https://countdown.invalid/api/playlist'
 const tracks = [1,2,3,4,5,6,7,17,18,19,20,71].map(id => ({
   id, title:'테스트 ' + id, artist:'가상', aliases:['검색'], duration:90.5, cue:14,
-  wave:Array(80).fill(0), originalName:'do-not-send', source:'https://private.invalid/'
+  album:'시험 음반', art:'/art/' + id + '.jpg', artKind:'album', wave:Array(80).fill(0), originalName:'do-not-send', source:'https://private.invalid/'
 }))
 const size = 73_001
 const partBytes = 1_048_576

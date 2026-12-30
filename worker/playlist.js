@@ -13,9 +13,9 @@ const accept = { 'Accept-Ranges': 'bytes' }
 const empty = (status, extra) => new Response(null, { status, headers: { ...common, ...extra } })
 const ids = new Set(tracks.map(track => track.id))
 // The catalog may acquire private inventory fields. Only these public
-// properties may reach a client. Do not return asset paths or source URLs.
-const catalog = JSON.stringify({ tracks: tracks.map(({ id, title, artist, aliases, duration, cue, wave }) =>
-  ({ id, title, artist, aliases, duration, cue, wave })) })
+// properties may reach a client. Do not return private media paths or source URLs.
+const catalog = JSON.stringify({ tracks: tracks.map(({ id, title, artist, aliases, duration, cue, wave, art, artKind, album }) =>
+  ({ id, title, artist, aliases, duration, cue, wave, art, artKind, album })) })
 
 function sameApp(request, origin) {
   const headers = request.headers

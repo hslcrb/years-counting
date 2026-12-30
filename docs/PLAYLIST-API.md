@@ -16,13 +16,13 @@
 
 |경로|GET 결과|다른 서비스가 필요한가|
 |---|---|---|
-|`/api/playlist`|JSON의 `tracks` 배열에 `id`, `title`, `artist`, `aliases`, `duration`, `cue`, `wave` 필드만 담는다.|본체에서 처리한다.|
+|`/api/playlist`|JSON의 `tracks` 배열에 `id`, `title`, `artist`, `aliases`, `duration`, `cue`, `wave`, `album`, `art`, `artKind` 필드만 담는다.|본체에서 처리한다.|
 |`/api/playlist/time`|JSON의 `nowMs`에 Unix 기준 정수 밀리초를 담는다.|본체에서 요청마다 현재 시각을 읽는다.|
 |`/api/playlist/{id}`|목록에 등록된 숫자 ID의 `audio/mp4` 스트림을 반환한다. 전체는 200, 유효한 단일 구간은 206이다.|`MUSIC` 바인딩이 필요하다.|
 
 세 경로는 `HEAD`에도 응답하며 본문은 비워 둔다. 다른 메서드는 405로 거절한다. 쿼리 문자열을 붙이면 400이다. ID는 첫 자리가 0이 아닌 십진수다. 본체는 목록에 있는 번호만 보내고 보관 서비스는 1~71 범위를 한 번 더 확인한다.
 
-`duration`은 전체 길이, `cue`는 자정에 도달할 재생 위치이며 둘 다 초 단위다. `wave`는 표시용 숫자 배열이다. [시각 보정과 재생 위치 계산](MIDNIGHT-SYNC.md)은 서버 시각을 추정할 때 가장 빠른 응답을 사용하는 이유와 절전 복귀 절차를 설명한다.
+`duration`은 전체 길이, `cue`는 자정에 도달할 재생 위치이며 둘 다 초 단위다. `wave`는 표시용 숫자 배열이다. `album`은 음반 또는 공연명이며 `art`는 같은 사이트의 번호별 표지 경로다. `artKind`는 음반(album), 공연 대표 이미지(cover), 공식 심벌(symbol)을 구별한다. [시각 보정과 재생 위치 계산](MIDNIGHT-SYNC.md)은 서버 시각을 추정할 때 가장 빠른 응답을 사용하는 이유와 절전 복귀 절차를 설명한다.
 
 ### Safari에서 앞 두 바이트를 요청하는 경우
 

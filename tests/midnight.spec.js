@@ -47,7 +47,7 @@ test('preview can be cancelled and never changes the live target', async ({ page
   await expect(page.locator('.card .base')).toHaveText(['00','00','01','02','123'])
 })
 
-for (const [width, height] of [[320,568], [390,844], [844,390], [812,281], [568,270], [768,1024], [1440,900]]) {
+for (const [width, height] of [[320,568], [390,844], [844,390], [812,281], [568,270], [640,360], [768,1024], [1440,900]]) {
   test(`no overflow at ${width}×${height} with three-digit days`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -62,12 +62,17 @@ for (const [width, height] of [[320,568], [390,844], [844,390], [812,281], [568,
     for (const [left, top, right, bottom] of bounds) {
       expect(Math.min(left, top, width - right, height - bottom)).toBeGreaterThanOrEqual(-1)
     }
-    if (width <= 530 && height >= width) {
+    if (width <= 890) {
       const launcher = await page.locator('#open-chat').boundingBox()
-      for (const link of await page.locator('.under-clock a:visible').all()) {
-        const box = await link.boundingBox()
-        expect(box.y + box.height).toBeLessThanOrEqual(launcher.y)
+      for (const item of await page.locator('.date-line, .under-clock a:visible, .below:visible').all()) {
+        const box = await item.boundingBox()
+        expect(box.x).toBeGreaterThanOrEqual(0)
         expect(box.x + box.width).toBeLessThanOrEqual(width)
+        if (width > height && height <= 580) {
+          expect(box.x + box.width).toBeLessThanOrEqual(launcher.x)
+        } else {
+          expect(box.y + box.height).toBeLessThanOrEqual(launcher.y)
+        }
       }
     }
     await expect(page.locator('.card .base').first()).toHaveText(/^\d{3}$/)
