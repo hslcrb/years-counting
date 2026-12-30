@@ -224,3 +224,30 @@ test('an armed late join seeks to the live position, rewinds a lead, then crosse
   await expect.poll(drift).toBeLessThan(.3)
   await expect(audio(page)).toHaveJSProperty('playbackRate', 1)
 })
+
+test('a late clock response after disarming cannot cancel or move the rehearsal', async ({ page }) => {
+  await open(page)
+  let release
+  const delayed = new Promise(resolve => { release = resolve })
+  await page.route('**/api/playlist/time', async route => {
+    await delayed
+    const nowMs = await page.evaluate(() => Date.now() - 5000)
+    await route.fulfill({ json:{ nowMs } })
+  })
+  const request = page.waitForRequest('**/api/playlist/time')
+  await page.locator('#playlist-arm').click()
+  await request
+  await page.locator('#playlist-arm').click()
+  await page.locator('#playlist-rehearse').click()
+  await expect(page.locator('#last')).toBeVisible()
+  const response = page.waitForResponse('**/api/playlist/time')
+  release()
+  await response
+  await page.clock.fastForward(1100)
+  await expect(page.locator('#last')).toBeVisible()
+  await expectPlaying(page, 1)
+  const at = await audio(page).evaluate(node => node.currentTime)
+  expect(at).toBeGreaterThan(6)
+  expect(at).toBeLessThan(10)
+  await page.keyboard.press('Escape')
+})

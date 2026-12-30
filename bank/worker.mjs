@@ -1,9 +1,9 @@
-// Numeric IDs only. No request, browser headers or caller-provided URL cross
-// this boundary. The default handler also blocks accidental HTTP exposure.
+// No browser request, URL or storage path enters the RPC. SIZES and the
+// numeric parts are generated together from a single deployment snapshot.
 import { WorkerEntrypoint } from 'cloudflare:workers'
 
-const maxBytes = 25 * 1024 * 1024
-const validSize = size => Number.isSafeInteger(size) && size > 0 && size <= maxBytes
+const partBytes = 1024 * 1024
+const count = 71
 const validIndex = n => n === null || (Number.isSafeInteger(n) && n >= 0)
 
 function interval(range, size) {
@@ -13,105 +13,74 @@ function interval(range, size) {
   return start > end ? null : { start, end }
 }
 
-async function discard(response) {
-  if (response?.body) await response.body.cancel().catch(() => {})
-}
-
-// Some storage implementations omit Content-Length. Count once without
-// retaining the file. A GET in this exceptional case reopens the asset.
-async function count(body) {
-  let size = 0
-  for await (const chunk of body) {
-    size += chunk.byteLength
-    if (size > maxBytes) throw Error('Asset too large')
+async function openPart(assets, id, part, size, start, end) {
+  const offset = part * partBytes
+  const expected = Math.min(partBytes, size - offset)
+  const source = await assets.fetch(new Request(
+    'https://assets.internal/' + id + '/' + part + '.bin',
+    { headers: { 'Accept-Encoding': 'identity' }, redirect: 'manual' }
+  ))
+  const length = source.headers.get('content-length')
+  const encoding = source.headers.get('content-encoding')
+  if (source.status !== 200 || !source.body || source.redirected ||
+      (encoding && encoding !== 'identity') || (length !== null && Number(length) !== expected)) {
+    if (source.body) await source.body.cancel().catch(() => {})
+    return { status: source.status === 404 ? 404 : 503 }
   }
-  return size
+  const from = Math.max(0, start - offset)
+  const until = Math.min(expected, end - offset + 1)
+  // Interior parts never cross into JS as individual packets. At most the
+  // two boundary parts need slicing, each bounded to 1 MiB at packaging.
+  if (from === 0 && until === expected) return { body: source.body }
+  const bytes = await source.arrayBuffer()
+  if (bytes.byteLength !== expected) return { status: 503 }
+  return { body: new Response(new Uint8Array(bytes, from, until - from)).body }
 }
 
-// Read at most one chunk ahead. Cancel the upstream promptly after a tiny
-// Safari probe, and propagate a client cancellation upstream.
-function windowOf(body, start, end) {
-  const reader = body.getReader()
-  let offset = 0
-  return new ReadableStream({
-    async pull(controller) {
-      while (offset <= end) {
-        const { done, value } = await reader.read()
-        if (done) throw Error('Truncated asset')
-        const from = Math.max(0, start - offset)
-        const to = Math.min(value.byteLength, end - offset + 1)
-        offset += value.byteLength
-        if (to <= from) continue
-        controller.enqueue(value.subarray(from, to))
-        if (offset > end) {
-          controller.close()
-          await reader.cancel().catch(() => {})
-        }
-        return
+async function pipeParts(firstBody, assets, id, size, start, end, first, last, writable) {
+  try {
+    let body = firstBody
+    for (let part = first; part <= last; part++) {
+      if (part !== first) {
+        const next = await openPart(assets, id, part, size, start, end)
+        if (!next.body) throw Error('Missing media part')
+        body = next.body
       }
-    },
-    cancel(reason) { return reader.cancel(reason) }
-  })
+      // Await each native pipe to preserve ordering and consumer backpressure.
+      await body.pipeTo(writable, { preventClose: part !== last })
+    }
+  } catch (error) {
+    // A later missing part must fail the stream, never end a truncated 206
+    // as if the declared byte count had been delivered.
+    await writable.abort(error).catch(() => {})
+  }
 }
 
 export class AudioBank extends WorkerEntrypoint {
   async read(id, range, head) {
-    if (!Number.isInteger(id) || id < 1 || id > 71 || typeof head !== 'boolean' ||
+    if (!Number.isInteger(id) || id < 1 || id > count || typeof head !== 'boolean' ||
         (range !== null && (!range || !validIndex(range.start) || !validIndex(range.end) ||
           (range.start === null && range.end === null)))) return { status: 400 }
 
-    const url = 'https://assets.internal/' + id + '.m4a'
-    const get = partial => {
-      const headers = { 'Accept-Encoding': 'identity' }
-      if (partial) headers.Range = 'bytes=' + (partial.start ?? '') + '-' + (partial.end ?? '')
-      return this.env.ASSETS.fetch(new Request(url, { headers, redirect: 'manual' }))
-    }
-    let source = await get(range)
-    if (source.status === 404) {
-      await discard(source)
-      return { status: 404 }
-    }
-    if (range && source.status === 416) {
-      // Resolve the actual length even when the origin omits Content-Range.
-      await discard(source)
-      source = await get(null)
-    }
-    const encoded = r => r.redirected ||
-      (r.headers.has('content-encoding') && r.headers.get('content-encoding') !== 'identity')
-    const reject = async () => { await discard(source); return { status: 503 } }
-    if (!source.body || encoded(source)) return reject()
-    const partial = source.status === 206
-    if (source.status !== 200 && !(partial && range)) return reject()
-
-    const contentRange = source.headers.get('content-range')?.match(/^bytes (\d+)-(\d+)\/(\d+)$/)
-    const length = source.headers.get('content-length')
-    let counted = false
-    let size
-    if (partial) size = Number(contentRange?.[3])
-    else if (length !== null) size = Number(length)
-    else { size = await count(source.body); counted = true }
-    if (!validSize(size)) return reject()
-
+    const sizes = this.env.SIZES
+    if (!Array.isArray(sizes) || sizes.length !== count) return { status: 503 }
+    const size = sizes[id - 1]
+    if (!Number.isSafeInteger(size) || size < 1 || size > 25 * partBytes) return { status: 503 }
     const wanted = interval(range, size)
-    if (!wanted) {
-      await discard(source)
-      return { status: 416, size }
-    }
+    if (!wanted) return { status: 416, size }
     const { start, end } = wanted
-    if (partial && (Number(contentRange[1]) !== start || Number(contentRange[2]) !== end ||
-        (length !== null && Number(length) !== end - start + 1))) return reject()
     const meta = { status: range ? 206 : 200, size, start, end }
-    if (head) {
-      await discard(source)
-      return meta
-    }
-    if (counted) {
-      source = await get(null)
-      if (source.status !== 200 || !source.body || encoded(source) ||
-          (source.headers.has('content-length') && Number(source.headers.get('content-length')) !== size)) return reject()
-    }
-    const body = partial || (start === 0 && end === size - 1) ? source.body : windowOf(source.body, start, end)
-    return { ...meta, body }
+    if (head) return meta
+
+    const first = Math.floor(start / partBytes)
+    const last = Math.floor(end / partBytes)
+    const assets = this.env.ASSETS
+    const initial = await openPart(assets, id, first, size, start, end)
+    if (!initial.body) return initial
+    if (first === last) return { ...meta, body: initial.body }
+    const fixed = new FixedLengthStream(end - start + 1)
+    this.ctx.waitUntil(pipeParts(initial.body, assets, id, size, start, end, first, last, fixed.writable))
+    return { ...meta, body: fixed.readable }
   }
 }
 

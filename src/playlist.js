@@ -193,6 +193,7 @@ export function setupPlaylist(clock, preview) {
   function follow(now) {
     if (!session || busy || session.preparing) return
     const live = session.mode === 'midnight'
+    if (!live) now = Date.now()
     const remaining = session.target - now
     if (live && remaining > 3000 && (performance.now() - lastCheck > 120000 ||
         (!session.finalCheck && remaining < 30000 && performance.now() - lastCheck > 10000))) {
@@ -257,7 +258,7 @@ export function setupPlaylist(clock, preview) {
           status.textContent = '실제 카운트다운이 시작됩니다.'
           return
         }
-        session.target = current + 10000
+        session.target = Date.now() + 10000
         status.textContent = '10초 뒤 하이라이트가 시작돼요.'
         show(false)
       } else if (current < target - track.cue * 1000) {
@@ -266,7 +267,7 @@ export function setupPlaylist(clock, preview) {
       }
       audio.muted = false
       session.preparing = false
-      if (mode === 'preview') preview(current)
+      if (mode === 'preview') preview(session.target - 10000)
       follow(current)
       if (session) timer = setInterval(() => follow(clock.now()), 125)
     })

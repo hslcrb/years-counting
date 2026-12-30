@@ -87,7 +87,9 @@ function changeScene(state) {
 
 function render() {
   const now = Math.floor(clock.now())
-  const state = getState(now, previewStart)
+  // Server clock corrections must not change elapsed rehearsal time.
+  const elapsed = previewStart === null ? null : Date.now() - previewStart
+  const state = getState(now, elapsed === null ? null : now - elapsed)
   if (year !== state.year) setYear(state.year)
   if (phase !== state.phase || simulating !== state.preview) changeScene(state)
   music(now, state)
@@ -113,7 +115,7 @@ function render() {
 }
 
 preview.addEventListener('click', () => {
-  previewStart = simulating ? null : Math.floor(clock.now())
+  previewStart = simulating ? null : Date.now()
   render()
 })
 document.addEventListener('keydown', e => {

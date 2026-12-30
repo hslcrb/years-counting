@@ -8,54 +8,57 @@ const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8'
 const config = JSON.parse(read('bank/wrangler.jsonc'))
 const compatibilityDate = '2026-12-17'
 const base = 'https://countdown.invalid/api/playlist'
-const tracks = [1,2,3,4,5,6,7,71].map(id => ({
+const tracks = [1,2,3,4,5,6,7,17,18,19,20,71].map(id => ({
   id, title:'테스트 ' + id, artist:'가상', aliases:['검색'], duration:90.5, cue:14,
   wave:Array(80).fill(0), originalName:'do-not-send', source:'https://private.invalid/'
 }))
 const size = 73_001
-const bytes = Uint8Array.from({length:size}, (_,i) => (i * 7 + 19) % 251)
+const partBytes = 1_048_576
+const sizes = Array(71).fill(size)
+sizes[6] = 0 // bad or stale manifest entry
+sizes[16] = 18 * partBytes + 992_113
+sizes[17] = 2 * partBytes + 8_191
+sizes[18] = 3 * partBytes
+sizes[19] = 19 * partBytes
+const expected = (offset, length) => Uint8Array.from({length}, (_,i) => ((offset+i) * 7 + 19) % 251)
+const bytes = expected(0,size)
 const assets = `
-  const bytes = Uint8Array.from({length:${size}}, (_,i) => (i * 7 + 19) % 251)
+  const sizes = ${JSON.stringify(sizes)}
+  const partBytes = ${partBytes}
+  const calls = []
   export default {
     fetch(req) {
       const url = new URL(req.url)
+      if (url.pathname === '/requests') return Response.json(calls.splice(0))
+      calls.push(url.pathname)
       if (req.method !== 'GET' || url.origin !== 'https://assets.internal' || url.search ||
           req.headers.has('cookie') || req.headers.has('authorization') || req.headers.has('referer') ||
-          req.headers.has('x-private')) return new Response(null,{status:403})
+          req.headers.has('range') || req.headers.has('x-private')) return new Response(null,{status:403})
       const headers = {
         'Content-Type':'application/octet-stream', 'Content-Disposition':'attachment; filename=do-not-send',
         'Set-Cookie':'do-not-send=1', 'X-Private':'do-not-send',
         'Link':'<https://private.invalid/>', 'Access-Control-Allow-Origin':'*'
       }
-      switch(url.pathname) {
-        case '/1.m4a':
-        case '/71.m4a':
-          return new Response(bytes,{headers}) // ignores Range
-        case '/2.m4a': {
-          let pos = 0
-          return new Response(new ReadableStream({
-            pull(c) {
-              if(pos>=bytes.length) return c.close()
-              c.enqueue(bytes.subarray(pos,pos+4096))
-              pos += 4096
-            }
-          }), {headers}) // no Content-Length and ignores Range
+      const [,idString,file] = url.pathname.split('/')
+      const id = Number(idString)
+      const part = parseInt(file,10)
+      const offset = partBytes * part
+      const length = Math.min(partBytes,sizes[id-1]-offset)
+      if (!Number.isInteger(id) || length<=0 || url.pathname !== '/'+id+'/'+part+'.bin' || id===5)
+        return new Response(null,{status:404})
+      if (id===4) return Response.redirect('https://private.invalid/',302)
+      if (id===6) return new Response(new Uint8Array(1), {headers})
+      const bytes = new Uint8Array(length)
+      for(let i=0;i<length;i++) bytes[i] = ((offset+i)*7+19)%251
+      if(id!==2 && id!==17) return new Response(bytes,{headers})
+      let pos = 0
+      return new Response(new ReadableStream({
+        pull(c) {
+          if(pos>=bytes.length) return c.close()
+          c.enqueue(bytes.subarray(pos,pos+4096))
+          pos += 4096
         }
-        case '/3.m4a':
-          if(req.headers.get('range') !== 'bytes=4-18') return new Response(null,{status:500})
-          headers['Content-Range'] = 'bytes 4-18/' + bytes.length
-          return new Response(bytes.slice(4,19),{status:206,headers})
-        case '/4.m4a':
-          return Response.redirect('https://private.invalid/',302)
-        case '/6.m4a':
-          headers['Content-Range'] = 'bytes 0-1/' + bytes.length
-          return new Response(bytes.slice(0,2),{status:206,headers})
-        case '/7.m4a':
-          if(req.headers.has('range')) return new Response(null,{status:416})
-          return new Response(bytes,{headers})
-        default:
-          return new Response(null,{status:404})
-      }
+      }), {headers}) // deliberately omit Content-Length
     }
   }
 `
@@ -74,11 +77,15 @@ const runtime = new Miniflare(convertV4MiniflareOptions({
       ],
       serviceBindings:{MUSIC:{name:'bank',entrypoint:'AudioBank'}}
     },
-    { ...isolated, name:'bank', script:read('bank/worker.mjs'), modules:true, serviceBindings:{ASSETS:'files'} },
+    { ...isolated, name:'bank', script:read('bank/worker.mjs'), modules:true, bindings:{SIZES:sizes}, serviceBindings:{ASSETS:'files'} },
     { ...isolated, name:'files', script:assets, modules:true }
   ]
 }))
 after(async () => { await runtime.dispose(); assert.equal(outbound,0) })
+async function requests(){
+  const files = await runtime.getWorker('files')
+  return (await files.fetch('https://assets.internal/requests')).json()
+}
 const send = (path = '',headers = {},method = 'GET') =>
   runtime.dispatchFetch(base + path,{method,headers:{'Sec-Fetch-Site':'same-origin',...headers},redirect:'manual'})
 
@@ -93,7 +100,7 @@ test('the private bank has no HTTP entry and only the application has the named 
   assert.match(read('.gitignore'),/^\/bank\/media\/$/m)
   assert.match(read('cloudflare.config.ts'),/MUSIC: bindings\.worker\(\{ worker: 'years-counting-soundbank', exportName: 'AudioBank' \}\)/)
   const bank = await runtime.getWorker('bank')
-  const response = await bank.fetch('https://unrouted.invalid/1.m4a')
+  const response = await bank.fetch('https://unrouted.invalid/1/0.bin')
   assert.equal(response.status,404)
 })
 
@@ -130,6 +137,7 @@ test('only same-app GET/HEAD with catalog IDs and no query or redirect',async()=
 })
 
 async function verify(id,range,first,last,head=false) {
+  const size = sizes[id-1]
   const headers = {
     'Sec-Fetch-Dest':'audio', Origin:'https://countdown.invalid', Referer:'https://countdown.invalid/',
     Cookie:'fake=1', Authorization:'fake', 'X-Private':'fake'
@@ -147,10 +155,10 @@ async function verify(id,range,first,last,head=false) {
   }
   const data = new Uint8Array(await r.arrayBuffer())
   assert.equal(data.length,head?0:last-first+1)
-  assert.deepEqual(data,head?new Uint8Array():bytes.slice(first,last+1))
+  assert.deepEqual(data,head?new Uint8Array():expected(first,last-first+1))
 }
 
-test('full reads, HEAD and native partial responses carry only selected headers and exact lengths',async()=>{
+test('full reads, HEAD and partial responses carry only selected headers and exact lengths',async()=>{
   await verify(1,null,0,size-1)
   await verify(71,null,0,size-1,true)
   await verify(3,'bytes=4-18',4,18)
@@ -169,7 +177,7 @@ test('native media clients can omit Fetch Metadata but cross-origin hints still 
 })
 
 for(const id of [1,2]) {
-  test('Safari probe, multi-chunk range and suffix when the asset ignores Range, variant '+id,async()=>{
+  test('Safari probe, single part and suffix without storage range support, variant '+id,async()=>{
     await verify(id,'bytes=0-1',0,1)
     await verify(id,'bytes=4094-65539',4094,65539)
     await verify(id,'bytes=73000-',73000,73000)
@@ -186,10 +194,58 @@ test('malformed requests are bounded, unsatisfiable ranges return the true asset
     assert.equal(r.status,416)
     assert.equal(await r.text(),'')
   }
-  for(const id of [1,2,7]) for(const range of ['bytes=80000-','bytes=10-2','bytes=-0']) {
+  for(const id of [1,2]) for(const range of ['bytes=80000-','bytes=10-2','bytes=-0']) {
     const r = await send('/'+id,{Range:range})
     assert.equal(r.status,416)
     assert.equal(r.headers.get('Content-Range'),'bytes */'+size)
     assert.equal(await r.text(),'')
   }
+})
+
+test('HEAD, malformed and unsatisfiable ranges need only SIZES, including the final ID',async()=>{
+  await requests()
+  await verify(71,null,0,size-1,true)
+  await verify(17,'bytes=-256',sizes[16]-256,sizes[16]-1,true)
+  assert.equal((await send('/17',{Range:'bytes=42424242-'})).status,416)
+  assert.equal((await send('/17',{Range:'bytes=0-99,200-202'})).status,416)
+  assert.equal((await send('/7')).status,503)
+  assert.deepEqual(await requests(),[])
+})
+
+test('a 256-byte suffix on a 19 MiB file reads exactly its final part, with or without Content-Length',async()=>{
+  await requests()
+  for(const id of [17,20]) {
+    const total=sizes[id-1]
+    await verify(id,'bytes=-256',total-256,total-1)
+    assert.deepEqual(await requests(),['/'+id+'/18.bin'])
+  }
+})
+
+test('a partial stream pipes both cut boundaries and one whole interior part in order',async()=>{
+  await requests()
+  await verify(18,'bytes=1048574-2097153',partBytes-2,2*partBytes+1)
+  assert.deepEqual(await requests(),['/18/0.bin','/18/1.bin','/18/2.bin'])
+  await verify(18,'bytes=1048576-2097151',partBytes,2*partBytes-1)
+  assert.deepEqual(await requests(),['/18/1.bin'])
+  await verify(18,'bytes=2097152-',2*partBytes,sizes[17]-1)
+  assert.deepEqual(await requests(),['/18/2.bin'])
+})
+
+test('whole multipart reads include the last partial or complete part exactly once',async()=>{
+  await requests()
+  for(const id of [18,19]){
+    await verify(id,null,0,sizes[id-1]-1)
+    assert.deepEqual(await requests(),[0,1,2].map(part=>'/'+id+'/'+part+'.bin'))
+  }
+})
+
+test('four concurrent tiny seeks issue exactly four part fetches with no full-file scan',async()=>{
+  await requests()
+  const ids=[17,18,19,20]
+  await Promise.all(ids.map(id=>{
+    const first = Math.floor(sizes[id-1]/2) + 3
+    return verify(id,'bytes='+first+'-'+(first+255),first,first+255)
+  }))
+  const expectedPaths=ids.map(id=>'/'+id+'/'+Math.floor((sizes[id-1]/2+3)/partBytes)+'.bin')
+  assert.deepEqual((await requests()).sort(),expectedPaths.sort())
 })
