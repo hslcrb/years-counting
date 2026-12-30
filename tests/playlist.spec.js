@@ -333,3 +333,34 @@ test('a late clock response after disarming cannot cancel or move the rehearsal'
   expect(at).toBeLessThan(10)
   await page.keyboard.press('Escape')
 })
+
+test('lyrics leave the dial, exit and footer in the viewport through rotation', async ({ page }) => {
+  await open(page)
+  await track(page,1).click()
+  await expectPlaying(page,1)
+  await expect(page.locator('#stage')).toHaveAttribute('data-captioning','')
+  await page.locator('#playlist-close').click()
+  const sizes = [[1440,904],[1280,720],[390,844],[375,667],[320,568],[844,390],[568,270]]
+  async function inspect(phase) {
+    for(const [width,height] of sizes) {
+      await page.setViewportSize({width,height})
+      await page.waitForFunction(() => window.innerHeight === document.documentElement.clientHeight)
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
+      const [stage, content, line, control] = await page.evaluate(p =>
+        ['#stage', p === 'clock' ? '#board' : '#final', '#ny-caption', '#preview'].map(selector=>{
+          const r = document.querySelector(selector).getBoundingClientRect()
+          return [r.top,r.bottom]
+        }),phase)
+      const name = phase + ' at ' + width
+      expect(stage[1],name).toBeLessThanOrEqual(height + 1)
+      expect(content[1],name).toBeLessThanOrEqual(line[0] + 1)
+      expect(line[1],name).toBeLessThanOrEqual(control[0] + 1)
+    }
+  }
+  await inspect('clock')
+  await page.setViewportSize({width:1280,height:900})
+  await page.locator('#playlist-open').click()
+  await page.locator('#playlist-rehearse').click()
+  await expect(page.locator('#last')).toBeVisible()
+  await inspect('ring')
+})

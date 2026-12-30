@@ -314,3 +314,32 @@
   #playlist-panel .pl-search { height: 36px }
   .ny-covers { grid-template-columns: repeat(5,minmax(0,1fr)) }
 }
+
+/* Make space for a steady lyric line without pushing the chat rail off screen. */
+#stage[data-captioning] #final.ring-ready {
+  width: min(var(--dial-size), 45svh, max(94px, 72svh - 210px));
+}
+@media (max-width: 760px) and (orientation:portrait) {
+  #stage[data-captioning] main { padding-block: 0 }
+  #stage[data-captioning] #ny-caption { min-height: clamp(40px, 6.2svh, 60px); margin-top: 2px }
+  #stage[data-captioning] #board { row-gap: 1.5svh }
+  #stage[data-captioning] #final.ring-ready { width: min(var(--dial-size), 38svh, 65svh - 182px) }
+}
+@media (max-height: 580px) and (orientation:landscape) {
+  #stage[data-captioning] #final.ring-ready { width: min(var(--dial-size), 36svh) }
+  #stage[data-captioning] #ny-caption { min-height: 30px; margin-top: 2px }
+  #stage[data-captioning] .launch { margin-top: 0 }
+}
+@media (max-height: 340px) and (orientation:landscape) {
+  body:not(.designing) #stage[data-captioning] { --height: 20svh; --year: 12svh }
+  #stage[data-captioning] #ny-caption { min-height: 21px }
+  #stage[data-captioning] .unit { margin-top: 5px }
+  #stage[data-captioning] #final.ring-ready { width: min(var(--dial-size), 31svh) }
+}
+@media (max-height: 730px) and (orientation:portrait) {
+  #stage[data-captioning] #board { row-gap: 1svh }
+  #stage[data-captioning] .unit { margin-top: 5px }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ny-singing span { transition: opacity 65ms linear, transform 65ms linear }
+}
