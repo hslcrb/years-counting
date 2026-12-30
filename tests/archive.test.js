@@ -10,7 +10,7 @@ import {
 const hooks = registerHooks({
   resolve(specifier, context, resolve) {
     if (specifier !== 'cloudflare:workers') return resolve(specifier, context);
-    const base = 'export class DurableObject { constructor(ctx){this.ctx=ctx} }';
+    const base = 'export class WorkerEntrypoint {} export class DurableObject { constructor(ctx){this.ctx=ctx} }';
     return { url: 'data:text/javascript,' + encodeURIComponent(base), shortCircuit: true };
   },
 });

@@ -1,5 +1,7 @@
 # 새해 카운트다운
 
+[통합 편지함과 다른 네 공간 연결 개발기](docs/MESH.md)
+
 [**newyear.rhee.life**](https://newyear.rhee.life/) · [질문·공지·채팅 보관과 편집 확장 개발기](docs/MAIL.md) · [첫 운영 연동과 검증 결과](docs/MAIL.md#9-두-사이트의-첫-운영-연동) · [방송·채팅·창작마당 개발기](docs/LOBBY.md) · [카운트다운 개발기](docs/DEVELOPMENT.md) · [채팅과 함께 보기 개발기](docs/LIVE.md) · [모바일 화면](docs/screens/lobby-mobile.png)
 
 서울의 다음 1월 1일 0시까지 남은 시간을 일·시간·분·초·밀리초로 셉니다. **마지막 10초 미리보기**를 누르면 구호와 불꽃놀이를 볼 수 있습니다. 종료 버튼이나 Esc로 돌아옵니다.

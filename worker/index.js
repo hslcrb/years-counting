@@ -2,7 +2,17 @@ import { humanRequest } from './human.js';
 export { HumanExchange } from './human.js';
 import { askedRequest } from './asked.js';
 import { network } from './network.js';
-import { DurableObject } from 'cloudflare:workers';
+import { DurableObject, WorkerEntrypoint } from 'cloudflare:workers';
+import { getState } from '../src/clock.js';
+import { meshApi } from '../mesh/edge.js';
+
+export class MeshDirectory extends WorkerEntrypoint {
+  highlight() {
+    const {year, remaining} = getState(Date.now());
+    const days = Math.ceil(remaining / 86400000);
+    return {id:'countdown', detail:year + '년 서울 자정 · ' + (days ? 'D−' + days : '새해가 밝았습니다')};
+  }
+}
 import { galleryRequest } from './gallery.js';
 export { PresetGallery } from './gallery.js';
 import { parseAttachment } from './media.js';
@@ -53,6 +63,7 @@ async function createRoom(request, rooms, client) {
 export default {
   async fetch(request, env, ctx) {
     const { origin, pathname } = new URL(request.url);
+    if (pathname.startsWith('/api/mesh/')) return meshApi(request, env, 'countdown');
     if (!pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     if (pathname.startsWith('/api/asked/')) return askedRequest(request, env, ctx);
     if (pathname.startsWith('/api/human/')) return humanRequest(request, ctx);
