@@ -17,7 +17,7 @@
 @media (max-width:760px) {
   .actions #customize { font-size: 13px; padding: 0 12px; gap: 5px }
 }
-@media (max-width:380px), (max-height:580px) and (orientation:landscape) {
+@media (max-width:440px), (max-height:580px) and (orientation:landscape) {
   .actions #customize { padding: 0; width: 36px }
   #customize span { display: none }
 }

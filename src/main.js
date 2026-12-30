@@ -1,3 +1,7 @@
+import { setupPlaylist } from './playlist.js'
+import { createServerClock } from './midnight-sync.js'
+import { setupRing } from './countdown-ring.js'
+import './countdown-ring.css'
 import { mountPanel } from '../mesh/panel.js'
 import { setupLive } from './live.js'
 import { setupControls } from './controls.js'
@@ -18,6 +22,7 @@ const drawTime = createBoard(board)
 const preview = find('#preview')
 const final = find('#final')
 const last = find('#last')
+const drawRing = setupRing()
 const fraction = find('#millis')
 const milliseconds = new Intl.NumberFormat('ko-KR')
 const greeting = find('#greeting')
@@ -26,6 +31,8 @@ const announce = find('#announcement')
 let previewStart = null
 let phase, year, simulating, lastSecond
 let transition
+const clock = createServerClock()
+const music = setupPlaylist(clock, start => { previewStart = start; render() })
 
 function setYear(value) {
   year = value
@@ -79,10 +86,11 @@ function changeScene(state) {
 }
 
 function render() {
-  const now = Date.now()
+  const now = Math.floor(clock.now())
   const state = getState(now, previewStart)
   if (year !== state.year) setYear(state.year)
   if (phase !== state.phase || simulating !== state.preview) changeScene(state)
+  music(now, state)
   const { remaining } = state
   if (phase === 'countdown') {
     const seconds = Math.floor(remaining / 1000)
@@ -90,6 +98,7 @@ function render() {
     lastSecond = seconds
     drawTime(remaining, !reduce.matches)
   } else if (phase === 'final') {
+    drawRing(remaining)
     fraction.textContent = milliseconds.format(remaining)
     const second = Math.ceil(remaining / 1000)
     if (second === lastSecond) return
@@ -97,14 +106,14 @@ function render() {
     audio.tick(true)
     last.textContent = second
     if (!reduce.matches) {
-      gsap.fromTo(last, { yPercent: -55, scale: 1.25, rotationX: 65, opacity: .15 },
+      gsap.fromTo(last, { yPercent: -10, scale: 1.075, rotationX: 20, opacity: .7 },
         { yPercent: 0, scale: 1, rotationX: 0, opacity: 1, duration: .27, ease: 'expo.out', overwrite: true })
     }
   }
 }
 
 preview.addEventListener('click', () => {
-  previewStart = simulating ? null : Date.now()
+  previewStart = simulating ? null : Math.floor(clock.now())
   render()
 })
 document.addEventListener('keydown', e => {

@@ -1,6 +1,7 @@
 import { humanRequest } from './human.js';
 export { HumanExchange } from './human.js';
 import { askedRequest } from './asked.js';
+import { playlistRequest } from './playlist.js';
 import { network } from './network.js';
 import { DurableObject, WorkerEntrypoint } from 'cloudflare:workers';
 import { getState } from '../src/clock.js';
@@ -66,6 +67,7 @@ export default {
     if (pathname.startsWith('/api/mesh/')) return meshApi(request, env, 'countdown');
     if (!pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     if (pathname.startsWith('/api/asked/')) return askedRequest(request, env, ctx);
+    if (pathname === '/api/playlist' || pathname.startsWith('/api/playlist/')) return playlistRequest(request, env, ctx);
     if (pathname.startsWith('/api/human/')) return humanRequest(request, ctx);
     if (pathname === '/api/presets' || pathname.startsWith('/api/presets/')) return galleryRequest(request, ctx);
 

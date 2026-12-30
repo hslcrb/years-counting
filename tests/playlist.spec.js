@@ -1,0 +1,226 @@
+import { expect, test } from '@playwright/test'
+
+test.use({ reducedMotion: 'reduce', serviceWorkers: 'block', viewport: { width: 1280, height: 900 } })
+
+// Fictional entries only. Cue and duration belong to the silent test signal.
+const duration = 32
+const tracks = [
+  { id: 1, title: '시험 신호 가', artist: '가상 연주자', aliases: ['Blue Lantern'], cue: 16 },
+  { id: 2, title: '시험 신호 나', artist: '연습실 둘', aliases: ['Green Compass'], cue: 20 },
+  { id: 3, title: '시험 신호 다', artist: '연습실 셋', aliases: ['Amber Marker'], cue: 24 },
+].map(track => ({ ...track, duration, wave: Array(64).fill(0) }))
+
+// Mono PCM with zero-valued samples. Let the browser handle play, pause,
+// metadata and seeking so the test never has to fake playback state.
+const rate = 8000
+const silence = Buffer.alloc(44 + duration * rate * 2)
+silence.write('RIFF', 0)
+silence.writeUInt32LE(silence.length - 8, 4)
+silence.write('WAVEfmt ', 8)
+silence.writeUInt32LE(16, 16)
+silence.writeUInt16LE(1, 20)
+silence.writeUInt16LE(1, 22)
+silence.writeUInt32LE(rate, 24)
+silence.writeUInt32LE(rate * 2, 28)
+silence.writeUInt16LE(2, 32)
+silence.writeUInt16LE(16, 34)
+silence.write('data', 36)
+silence.writeUInt32LE(silence.length - 44, 40)
+
+function serveSilence(route) {
+  const range = route.request().headers().range?.match(/^bytes=(\d+)-(\d*)$/)
+  const start = range ? Number(range[1]) : 0
+  const end = Math.min(Number(range?.[2] || silence.length - 1), silence.length - 1)
+  const headers = { 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-store' }
+  if (start > end) return route.fulfill({ status: 416, headers: { 'Content-Range': 'bytes */' + silence.length } })
+  if (range) headers['Content-Range'] = 'bytes ' + start + '-' + end + '/' + silence.length
+  return route.fulfill({ status: range ? 206 : 200, headers, contentType: 'audio/wav', body: silence.subarray(start, end + 1) })
+}
+
+test.beforeEach(async ({ page, baseURL }) => {
+  const { origin, hostname } = new URL(baseURL)
+  expect(['127.0.0.1', 'localhost', '[::1]']).toContain(hostname)
+  await page.clock.install({ time: new Date('2026-12-31T14:30:00Z') })
+  await page.routeWebSocket(/.*/, () => {}) // No chat, remote sockets or hot reload.
+  await page.route(/^https?:/, async route => {
+    const request = route.request()
+    const url = new URL(request.url())
+    if (url.origin !== origin || request.method() !== 'GET') return route.abort()
+    if (url.pathname === '/api/playlist') return route.fulfill({ json: { tracks } })
+    if (url.pathname === '/api/playlist/time') {
+      const nowMs = await page.evaluate(() => Date.now())
+      return route.fulfill({ json: { nowMs } })
+    }
+    if (/^\/api\/playlist\/[123]$/.test(url.pathname)) return serveSilence(route)
+    if (url.pathname.startsWith('/api/') || request.resourceType() === 'media') return route.abort()
+    return route.continue() // Only the local test server supplies application assets.
+  })
+  await page.addInitScript(() => {
+    window.playAttempts = []
+    const play = HTMLMediaElement.prototype.play
+    HTMLMediaElement.prototype.play = function (...args) {
+      if (this.id === 'playlist-audio') window.playAttempts.push(this.src)
+      return play.apply(this, args)
+    }
+  })
+  await page.goto('/')
+  await expect(page.locator('#playlist-open')).toBeVisible()
+})
+
+const audio = page => page.locator('#playlist-audio')
+const panel = page => page.locator('#playlist-panel')
+const track = (page, id) => page.locator('#playlist-panel [data-track="' + id + '"]')
+const attempts = page => page.evaluate(() => window.playAttempts.length)
+
+async function open(page) {
+  await page.locator('#playlist-open').click()
+  await expect(panel(page)).toBeVisible()
+  await expect(track(page, 1)).toBeVisible()
+}
+
+async function expectPlaying(page, id) {
+  await expect(audio(page)).toHaveAttribute('src', new RegExp('/api/playlist/' + id + '$'))
+  await expect(audio(page)).toHaveJSProperty('paused', false)
+  await expect.poll(() => audio(page).evaluate(node => node.readyState)).toBeGreaterThanOrEqual(2)
+}
+
+test('the panel opens without autoplay, leaves the page interactive and closes by keyboard or button', async ({ page }) => {
+  await expect(panel(page)).toBeHidden()
+  await open(page)
+  expect(await panel(page).evaluate(node => node.matches(':modal') || node.getAttribute('aria-modal') === 'true')).toBe(false)
+  await expect(audio(page)).toHaveJSProperty('autoplay', false)
+  await expect(audio(page)).toHaveJSProperty('paused', true)
+  await page.locator('#playlist-query').focus()
+  await page.keyboard.press('Escape')
+  await expect(panel(page)).toBeHidden()
+  await open(page)
+  await page.locator('#playlist-close').click()
+  await expect(panel(page)).toBeHidden()
+  expect(await attempts(page)).toBe(0)
+})
+
+async function dragTo(page, x, y) {
+  const handle = page.locator('#playlist-drag')
+  const start = await handle.evaluate(node => {
+    const rect = node.getBoundingClientRect()
+    const y = rect.top + rect.height / 2
+    for (const fraction of [.5, .25, .15, .75]) {
+      const x = rect.left + rect.width * fraction
+      const hit = document.elementFromPoint(x, y)
+      if (node.contains(hit) && !hit.closest('button, input, a')) return { x, y }
+    }
+    throw new Error('No unobstructed point on the drag handle')
+  })
+  await page.mouse.move(start.x, start.y)
+  await page.mouse.down()
+  await page.mouse.move(x, y, { steps: 8 })
+  await page.mouse.up()
+}
+
+async function expectClamped(page) {
+  await expect(panel(page)).toBeVisible()
+  await expect.poll(() => panel(page).evaluate(node => {
+    const box = node.getBoundingClientRect()
+    return Math.min(box.left, box.top, innerWidth - box.right, innerHeight - box.bottom)
+  })).toBeGreaterThanOrEqual(-1)
+}
+
+test('dragging to opposite corners and resizing to a phone keeps the full panel on screen', async ({ page }) => {
+  await open(page)
+  await dragTo(page, 1, 1)
+  await expectClamped(page)
+  const first = await panel(page).boundingBox()
+  await dragTo(page, 1279, 899)
+  await expectClamped(page)
+  const last = await panel(page).boundingBox()
+  expect(last.x - first.x).toBeGreaterThan(100)
+  expect(last.y - first.y).toBeGreaterThan(50)
+  await page.setViewportSize({ width: 360, height: 640 })
+  await expectClamped(page)
+  await expect(page.locator('#playlist-close')).toBeInViewport()
+})
+
+test('searching a title, artist or alias keeps track IDs stable for play, pause and next', async ({ page }) => {
+  await open(page)
+  const search = page.locator('#playlist-query')
+  await search.fill('신호 다')
+  await expect(track(page, 3)).toBeVisible()
+  await expect(track(page, 1)).toBeHidden()
+  await search.fill('가상 연주자')
+  await expect(track(page, 1)).toBeVisible()
+  await expect(track(page, 3)).toBeHidden()
+  await search.fill('compass')
+  await expect(track(page, 2)).toBeVisible()
+  await expect(track(page, 1)).toBeHidden()
+  expect(await attempts(page)).toBe(0)
+  await track(page, 2).click()
+  await expectPlaying(page, 2)
+  await search.clear()
+  await page.locator('#playlist-play').click()
+  await expect(audio(page)).toHaveJSProperty('paused', true)
+  await page.locator('#playlist-play').click()
+  await expectPlaying(page, 2)
+  await page.locator('#playlist-next').click()
+  await expectPlaying(page, 3)
+  await track(page, 1).click()
+  await expectPlaying(page, 1)
+})
+
+test('midnight sync is explicitly armed, checks the clock and can be disarmed', async ({ page }) => {
+  await open(page)
+  await track(page, 1).click()
+  await expectPlaying(page, 1)
+  await page.locator('#playlist-play').click()
+  await expect(audio(page)).toHaveJSProperty('paused', true)
+  const arm = page.locator('#playlist-arm')
+  await expect(arm).toHaveAttribute('aria-pressed', 'false')
+  const sync = page.waitForResponse(response => new URL(response.url()).pathname === '/api/playlist/time')
+  await arm.click()
+  expect((await sync).ok()).toBe(true)
+  await expect(arm).toHaveAttribute('aria-pressed', 'true')
+  await arm.click()
+  await expect(arm).toHaveAttribute('aria-pressed', 'false')
+  await expect(audio(page)).toHaveJSProperty('paused', true)
+})
+
+test('the ten-second rehearsal lines up the selected cue and cancellation stops it without changing the live target', async ({ page }) => {
+  await open(page)
+  const target = '2027-01-01T00:00:00+09:00'
+  await expect(page.locator('time').first()).toHaveAttribute('datetime', target)
+  await track(page, 2).click()
+  await expectPlaying(page, 2)
+  await page.locator('#playlist-rehearse').click()
+  await expect(page.locator('#last')).toBeVisible()
+  await expect(page.locator('#last')).toHaveText('10')
+  await expectPlaying(page, 2)
+  await expect.poll(() => audio(page).evaluate((node, cue) =>
+    Math.abs(node.currentTime + Number(document.querySelector('#last').textContent) - cue), tracks[1].cue,
+  )).toBeLessThan(1.5)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#board')).toBeVisible()
+  await expect(page.locator('#last')).toBeHidden()
+  await expect(audio(page)).toHaveJSProperty('paused', true)
+  const stopped = await attempts(page)
+  await page.clock.fastForward(12_000)
+  await expect(page.locator('#board')).toBeVisible()
+  await expect(page.locator('time').first()).toHaveAttribute('datetime', target)
+  await expect(audio(page)).toHaveJSProperty('paused', true)
+  expect(await attempts(page)).toBe(stopped)
+})
+
+test('an armed late join seeks to the live position, rewinds a lead, then crosses midnight at normal speed', async ({ page }) => {
+  await open(page)
+  await page.clock.fastForward(1_791_000)
+  await page.locator('#playlist-arm').click()
+  await expectPlaying(page, 1)
+  const drift = () => audio(page).evaluate((node, cue) => Math.abs(
+    node.currentTime - (cue + (Date.now() - Date.parse('2027-01-01T00:00:00+09:00')) / 1000)
+  ), tracks[0].cue)
+  await expect.poll(drift).toBeLessThan(.3)
+  await audio(page).evaluate(node => { node.currentTime += 3 })
+  await expect.poll(drift).toBeLessThan(.3)
+  await page.clock.fastForward(9_000)
+  await expect(page.locator('#greeting')).toBeVisible()
+  await expect.poll(drift).toBeLessThan(.3)
+  await expect(audio(page)).toHaveJSProperty('playbackRate', 1)
+})

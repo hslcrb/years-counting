@@ -19,6 +19,7 @@ export default defineConfig({
       DIRECTORY: bindings.worker({ worker: 'years-counting-directory', exportName: 'PublicDirectory' }),
       MAIL: bindings.worker({ worker: 'adieu2026', exportName: 'CountdownMail' }),
       ASKED: bindings.worker({ worker: 'asked-mys', exportName: 'NewyearBridge' }),
+      MUSIC: bindings.worker({ worker: 'years-counting-soundbank', exportName: 'AudioBank' }),
     },
   },
 })
