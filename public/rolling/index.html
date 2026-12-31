@@ -5,17 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#10172a">
   <title>2027 롤링페이퍼</title>
-  <meta name="description" content="다섯 공간에서 함께 쓰는 커다란 새해 편지. 마음에 드는 자리에 2027년 첫인사를 남겨 보세요.">
+  <meta name="description" content="친구를 초대해 함께 쓰는 2027 롤링페이퍼. 글씨체를 고르거나 손으로 직접 그려 마음을 전하세요.">
   <link rel="icon" href="/spark.svg">
   <link rel="canonical" href="https://newyear.rhee.life/rolling/">
   <link rel="preload" href="/rolling/ink.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/rolling/sheet.webp" as="image">
   <link rel="stylesheet" href="/rolling/desk.css">
+  <link rel="stylesheet" href="/rolling/ink.css">
   <script type="module" src="/radio.js"></script>
   <script type="module" src="/rolling/desk.js"></script>
 </head>
 <body>
   <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <symbol id="papers" viewBox="0 0 24 24"><path d="M3 5v15h14M7 2h14v12l-4 3H7zM16 17v-5h5M10 6h7M10 9h4"/></symbol>
+    <symbol id="invite" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 20v-1a7 5 0 0 1 14 0v1M19 6v8M15 10h8"/></symbol>
     <symbol id="left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
     <symbol id="pen" viewBox="0 0 24 24"><path d="m3 21 1-5L17 3a2.8 2.8 0 0 1 4 4L8 20l-5 1ZM15 5l4 4M4 16l4 4"/></symbol>
     <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
@@ -35,6 +38,12 @@
     <button id="mine" hidden>내 쪽지</button>
   </header>
   <main>
+    <div class="shelf">
+      <button id="boards" aria-label="내 롤링페이퍼 목록"><svg><use href="#papers"/></svg><span id="activePaper">모두의 종이</span><svg class="chevron"><use href="#left"/></svg></button>
+      <button id="create"><b aria-hidden="true">＋</b> 만들기</button>
+      <button id="join">초대 참여</button>
+      <button id="share" hidden><svg><use href="#invite"/></svg>친구 초대</button>
+    </div>
     <div class="tools">
       <div id="state" role="status">종이를 펼치는 중…</div>
       <div class="zoom" role="group" aria-label="종이 크기">
@@ -48,8 +57,9 @@
       <div class="sheet" id="sheet">
         <div class="letterhead">
           <div>
-            <h2>우리의 <em>2027</em></h2>
-            <p>새해를 맞는 우리에게, 빈자리에 한마디씩.</p>
+            <h2 id="publicTitle">우리의 <em>2027</em></h2>
+            <h2 id="personalTitle" hidden></h2>
+            <p id="audience">새해를 맞는 우리에게, 빈자리에 한마디씩.</p>
           </div>
           <svg class="ink" role="img" aria-label="2027년 1월 1일 서울" viewBox="0 0 222 95">
             <g transform="rotate(-10 174 47)">
@@ -80,10 +90,10 @@
       <div class="row"><h2 id="editorTitle">새해 인사 쓰기</h2><button type="button" data-close aria-label="닫기"><svg><use href="#close"/></svg></button></div>
       <fieldset id="colors"><legend>쪽지 색</legend></fieldset>
       <div class="stationery" id="preview" data-color="lemon">
-        <textarea name="text" placeholder="새해에는 우리…" aria-label="쪽지 내용" maxlength="160" rows="5" required></textarea>
-        <div class="row"><output id="count">0 / 160</output><label>보낸 이 <input name="from" maxlength="14" value="익명" required autocomplete="off"></label></div>
+        <textarea name="text" placeholder="새해에는 우리…" aria-label="쪽지 내용" rows="5"></textarea>
+        <div class="row"><output id="count">0자</output><label>보낸 이 <input name="from" maxlength="14" value="익명" required autocomplete="off"></label></div>
       </div>
-      <p class="sub">다섯 공간에서 누구나 읽을 수 있어요. 실명이나 연락처는 적지 마세요. 한 계정당 12장까지 남길 수 있어요.</p>
+      <p class="sub" id="writeScope"></p>
       <p role="alert"></p>
       <button class="commit" id="publish">이 자리에 붙이기</button>
     </form>
@@ -96,11 +106,43 @@
   </dialog>
   <dialog id="library" aria-labelledby="libraryTitle">
     <div class="row"><h2 id="libraryTitle">내 쪽지</h2><button type="button" data-close aria-label="닫기"><svg><use href="#close"/></svg></button></div>
-    <div id="owned"></div>
+    <div id="owned"></div><button hidden class="more" id="moreNotes">이전 쪽지 더 보기</button>
+    <p role="alert"></p>
+  </dialog>
+  <dialog id="shelf" aria-labelledby="shelfTitle">
+    <div class="row"><h2 id="shelfTitle">내 롤링페이퍼</h2><button type="button" data-close aria-label="닫기"><svg><use href="#close"/></svg></button></div>
+    <div class="pair"><button id="newPaper">＋ 새로 만들기</button><button id="enterPaper">초대 코드 입력</button></div>
+    <button id="common" class="paper-item"><span>모두의 종이</span><small>공개</small></button>
+    <div id="paperList"></div>
+    <button hidden class="more" id="morePapers">이전 종이 더 보기</button>
+    <p role="alert"></p>
+  </dialog>
+  <dialog id="setup" aria-labelledby="setupTitle">
+    <form id="paperForm">
+      <div class="row"><h2 id="setupTitle"></h2><button type="button" data-close aria-label="닫기"><svg><use href="#close"/></svg></button></div>
+      <p id="explain"></p>
+      <label for="paperInput" id="inputLabel"></label>
+      <input id="paperInput" type="text" required autocomplete="off" autocapitalize="off" spellcheck="false">
+      <p role="alert"></p>
+      <button class="commit" id="submitPaper"></button>
+    </form>
+  </dialog>
+  <dialog id="invitation" aria-labelledby="inviteTitle">
+    <div class="row"><h2 id="inviteTitle">친구 초대</h2><button type="button" data-close aria-label="닫기"><svg><use href="#close"/></svg></button></div>
+    <p>코드나 링크를 받은 친구가 Google로 로그인하면 이 종이에 함께 쓸 수 있어요. 믿을 수 있는 친구에게만 보내 주세요.</p>
+    <div id="ticket">
+      <span id="invitePaper"></span>
+      <strong id="code"></strong>
+      <input id="link" readonly aria-label="친구 초대 링크">
+    </div>
+    <div class="pair"><button id="copyCode">코드 복사</button><button id="copyLink">링크 복사</button></div>
+    <div id="copied" role="status"></div>
+    <button type="button" id="rotate">초대 코드와 링크 재발급</button>
+    <p role="alert"></p>
   </dialog>
   <dialog id="access" aria-labelledby="accessTitle">
     <div class="row"><h2 id="accessTitle">함께 쓰는 롤링페이퍼</h2><button type="button" data-close aria-label="닫기"><svg><use href="#close"/></svg></button></div>
-    <p>쪽지를 쓰거나 신고하려면 Google로 로그인해 주세요. 아듀 2026 계정을 그대로 사용해요.</p>
+    <p>종이를 만들거나 친구의 초대에 참여하고 쪽지를 쓰려면 Google로 로그인해 주세요. 아듀 2026 계정을 그대로 사용해요.</p>
     <a class="login" href="/api/mesh/login?return=rolling"><svg><use href="#google"/></svg>Google 로그인</a>
   </dialog>
   <div id="notice" role="status"></div>

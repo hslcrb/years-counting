@@ -11,6 +11,13 @@ import { DurableObject, WorkerEntrypoint } from 'cloudflare:workers';
 import { getState } from '../src/clock.js';
 import { meshApi } from '../mesh/edge.js';
 
+// Cross-service RPC exposes public counts only. No caller-selected paper or account.
+export class RollingDirectory extends WorkerEntrypoint {
+  async overview() {
+    return this.ctx.exports.RollingBoard.getByName('new-year-2027').overview();
+  }
+}
+
 export class MeshDirectory extends WorkerEntrypoint {
   highlight() {
     const {year, remaining} = getState(Date.now());

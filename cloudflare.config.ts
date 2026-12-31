@@ -9,6 +9,7 @@ export default defineConfig({
     assets: { runWorkerFirst: ['/api/*'] },
     exports: {
       MeshDirectory: exports.worker(),
+      RollingDirectory: exports.worker(),
       CountdownRoom: exports.durableObject({ storage: 'sqlite' }),
       RollingBoard: exports.durableObject({ storage: 'sqlite' }),
       PlaybackChannel: exports.durableObject({ storage: 'sqlite' }),

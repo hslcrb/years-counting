@@ -144,3 +144,57 @@ time{font-size:13px;color:#55616f}
   nav{padding:2px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* A paper switcher remains available while zooming or moving between sheets. */
+main{grid-template-rows:auto auto minmax(0,1fr) auto}
+.shelf{display:flex;gap:8px;align-items:center;margin:13px var(--edge) 0;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.shelf button{white-space:nowrap;min-height:36px;flex-shrink:0;font-size:14px;font-weight:620;padding:0 12px;border:1px solid var(--line)}
+.shelf svg{width:17px;height:17px}
+#boards{color:#ffdf9e;border:0;min-width:0;padding:0 6px;flex:0 1 auto;margin-right:auto;font-size:16px;gap:8px}
+#activePaper{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#boards .chevron{transform:rotate(-90deg);width:14px}
+#create b{font-weight:400;font-size:18px}
+#share{color:#ffde9e;border-color:#dbac6575}
+.tools{padding-top:8px}
+.letterhead>div{min-width:0}
+#personalTitle{max-width:100%;overflow-wrap:anywhere;line-height:1.04;color:var(--stamp)}
+#personalTitle:not([hidden])+p{margin-top:.7em}
+#reading{max-height:55dvh;overflow:auto}
+#setup label{display:block;font-weight:650;font-size:14px}
+#paperInput,#link{border:1px solid #50617857;width:100%;padding:12px;background:#fff;border-radius:10px;font-size:16px;margin:8px 0 16px}
+#paperInput:focus,#link:focus{outline:2px solid #40769b}
+#setup [role=alert]{margin-top:0}
+#ticket{background:#fae7ae;padding:16px 12px 8px;border-radius:4px 4px 16px 4px;text-align:center;box-shadow:0 3px 7px #482f171a}
+#ticket span{display:block;font:400 25px/1.15 var(--hand);overflow-wrap:anywhere;color:#59452e}
+#code{display:block;font:700 clamp(16px,4.65vw,22px)/1.6 monospace;letter-spacing:.01em;margin-top:7px;user-select:all}
+#link{margin:8px 0 6px;font-size:13px;background:#fff9;padding:9px}
+.pair{display:flex;gap:9px;margin:17px 0}
+.pair button,.more{background:#e7edf5;color:#183550;font-size:14px;font-weight:650;width:100%;min-height:44px}
+.pair button:last-child,.pair button:last-child:hover{background:#1b3654;color:#fff}
+#copied{font-size:14px;text-align:center;color:#284c65}
+#rotate{display:flex;font-size:13px;text-decoration:underline;text-underline-offset:4px;margin:2px auto;color:#90533b}
+.paper-item{width:100%;border-radius:0;justify-content:space-between;gap:12px;border-top:1px solid #21345022;padding:12px 4px;font-weight:650}
+.paper-item span{text-align:left;overflow-wrap:anywhere}
+.paper-item small{color:#676459;font-weight:450;white-space:nowrap}
+.paper-item[aria-current=true]{color:#99491e}
+.paper-item[aria-current=true] small{color:inherit}
+.more{margin:15px 0 0}
+@media(max-width:680px){
+  .shelf{margin-top:7px;gap:5px;padding-bottom:6px}
+  .shelf button{font-size:13px;padding:0 10px;gap:4px}
+  #boards{font-size:14px;gap:5px;padding:0}
+  .tools{padding-top:5px}
+  #state{white-space:nowrap}
+  .shelf:has(#share:not([hidden])) #create{display:none}
+}
+@media(max-width:369px){
+  #state{font-size:11px}
+  #write{padding:0 9px}
+  #write svg,#boards>svg:first-child{display:none}
+  .shelf button{font-size:12px;padding:0 9px}
+}
+@media(max-height:475px) and (orientation:landscape){
+  .shelf{margin-top:3px;padding-bottom:3px}
+  .shelf button{min-height:31px}
+  .tools,.tools button,nav button{min-height:31px}
+}

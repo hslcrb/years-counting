@@ -1,0 +1,166 @@
+/* @fontsource package files are served locally. See /font-licenses.txt. */
+@font-face {
+  font-family: 'Rolling Jua';
+  src: url(jua-korean-400-normal.woff2) format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Rolling Batang';
+  src: url(gowun-batang-korean-400-normal.woff2) format('woff2');
+  font-display: swap;
+}
+[data-note-font=ink] { --note-face: var(--hand); --note-size: 1; }
+[data-note-font=sans] { --note-face: 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif; --note-size: .74; }
+[data-note-font=serif] { --note-face: 'Rolling Batang', 'Nanum Myeongjo', serif; --note-size: .78; }
+[data-note-font=round] { --note-face: 'Rolling Jua', 'Apple SD Gothic Neo', sans-serif; --note-size: .82; }
+#preview textarea[data-note-font],
+#message[data-note-font] {
+  font-family: var(--note-face);
+  font-size: calc(27px * var(--note-size));
+  line-height: 1.42;
+}
+#preview textarea { height: 126px; max-height: 25dvh; }
+#preview.inking textarea { height: 76px; }
+#preview.inking textarea:placeholder-shown:not(:focus) { height: 38px; }
+#owned [data-note-font] {
+  font: 400 calc(21px * var(--note-size))/1.4 var(--note-face);
+  min-width: 0;
+}
+#notes strong[data-note-font] {
+  font-family: var(--note-face);
+  font-size: calc(2.24cqw * var(--note-size));
+}
+#notes .memo small { flex-shrink: 0; }
+#notes strong.with-ink, #owned .with-ink {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  width: 100%;
+}
+#owned .with-ink { max-height: 98px; }
+.ink-caption {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  flex: none;
+}
+.ink-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+  object-fit: contain;
+}
+#message .ink-image { margin-block: .35em; }
+#notes .ink-image, #owned .ink-image { flex: 1; min-height: 0; }
+#editor #colors { margin-bottom: 12px; }
+.ink-fonts {
+  margin-bottom: 20px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 3px;
+  gap: 3px;
+  border-radius: 13px;
+  background: #1c39530e;
+}
+.ink-fonts .ink-option {
+  min-height: 37px;
+  border-radius: 10px;
+  padding: 0;
+  font: 400 calc(21px * var(--note-size))/1 var(--note-face);
+  white-space: nowrap;
+}
+#editor .ink-fonts button[aria-pressed=true] {
+  background: #23415f;
+  color: white;
+  box-shadow: 0 1px 3px #09243d26;
+}
+.ink-tools, .ink-palette, .ink-widths, .ink-colours {
+  display: flex;
+  align-items: center;
+}
+.ink-tools {
+  margin: -4px 0 7px;
+  gap: 2px;
+}
+.ink-tools button, .ink-palette button {
+  min-width: 0;
+  min-height: 36px;
+  width: 36px;
+  padding: 0;
+}
+.ink-tools .ink-toggle {
+  margin-right: auto;
+  padding: 0 8px;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+  background: #ffffff5e;
+  width: auto;
+  gap: 5px;
+}
+.ink-toggle svg { width: 15px; }
+.ink-tools .ink-erase { color: #8f3028; }
+.ink-tools button:focus-visible,
+.ink-fonts button:focus-visible,
+.ink-palette button:focus-visible { outline-color: #30689b; }
+.ink-panel { margin-bottom: 10px; }
+.ink-palette {
+  justify-content: space-between;
+  margin: 0 0 7px;
+}
+.ink-colours { width: min(61%, 180px); }
+.ink-widths { width: min(37%, 108px); }
+.ink-palette button { position: relative; flex: 1; }
+.ink-palette button[aria-pressed=true] { background: #ffffffa1; }
+.ink-colours button::before, .ink-widths button::before {
+  content: '';
+  width: 17px;
+  height: 17px;
+  background: var(--pen, #203752);
+  border-radius: 100%;
+}
+.ink-colours [aria-pressed=true]::before {
+  outline: 1.5px solid var(--pen);
+  outline-offset: 2px;
+}
+.ink-widths button::before { height: var(--nib); width: 18px; border-radius: 20px; transform: rotate(-22deg); }
+.ink-pad {
+  position: relative;
+  border-radius: 9px;
+  background: radial-gradient(#2239512e .8px, transparent .96px) center / 15px 15px, #ffffff4a;
+  box-shadow: inset 0 0 0 1px #233f5a36;
+}
+.ink-canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: crosshair;
+}
+.ink-hint {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: clamp(16px, 4.8vw, 22px);
+  color: #203752be;
+  font-family: var(--hand);
+  pointer-events: none;
+}
+.ink-status:not(:empty) { font-size: 13px; margin-top: 4px; color: #822f1a; }
+@media (max-width:680px) and (orientation:portrait), (max-width:490px) {
+  #notes strong[data-note-font] { font-size: calc(4.5cqw * var(--note-size)); }
+}
+@media (min-width:491px) and (max-height:475px) and (orientation:landscape) {
+  #notes strong[data-note-font] { font-size: calc(3cqw * var(--note-size)); }
+}
+@media (max-width:360px) {
+  #editor #colors { gap: 7px; }
+  .ink-tools button:not(.ink-toggle) { width: 30px; }
+  .ink-tools .ink-toggle { font-size: 12px; }
+}
