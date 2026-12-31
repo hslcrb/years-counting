@@ -1,5 +1,7 @@
 # 새해 카운트다운
 
+[22초 릴스 MP4](reel/first-song.mp4) · [릴스 제작기와 편집 코드](reel/README.md) · [세로 표지](reel/cover.jpg)
+
 [새해 첫 곡과 한 줄 가사](docs/FIRST-SONG.md) · [롤링페이퍼](docs/ROLLING.md) · [불꽃](docs/SKY.md) · [Google 로그인](docs/GOOGLE-SSO.md)
 
 [2027 Playlist 개발기와 71곡 시작표](docs/PLAYLIST.md) · [원형 타이머](docs/COUNTDOWN-RING.md) · [통합 편지함과 다른 네 공간 연결 개발기](docs/MESH.md)
