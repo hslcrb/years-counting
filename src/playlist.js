@@ -18,6 +18,8 @@ export function setupPlaylist(clock, preview) {
 
   let tracks = [], track, session, loading = false
   let run = 0, busy = false, lastDraw = 0, timer, lastCheck = -Infinity
+  // The scene outlives the short sync session, even if the song ends or changes.
+  let rehearsing = false
   let customCue, auto = true
   const recent = []
   const preference = 'ny27.autoplay'
@@ -61,7 +63,7 @@ export function setupPlaylist(clock, preview) {
     const armed = session?.mode === 'midnight'
     const playing = !audio.paused && !audio.muted
     root.toggleAttribute('data-playing', playing)
-    const label = armed ? '예약 · ' : session?.mode === 'preview' ? '미리듣기 · ' : ''
+    const label = armed ? '예약 · ' : rehearsing ? '미리듣기 · ' : ''
     const mini = track && (armed || playing || audio.src) ? label + track.title : ''
     view.update({ tracks, track, auto, playing, armed, mini, cue:track && cue(), hasAudio:!!audio.src })
     if (audio.src) document.dispatchEvent(new CustomEvent('ny:transport', { detail: transport }))
@@ -100,16 +102,14 @@ export function setupPlaylist(clock, preview) {
   }
 
   // Each new user action invalidates pending play() callbacks from the last track.
-  function cancel(stopPreview = true) {
+  function cancel() {
     run++
     busy = false
-    const rehearsal = session?.mode === 'preview'
     session = null
     clearInterval(timer)
     audio.pause()
     audio.muted = false
     audio.playbackRate = 1
-    if (stopPreview && rehearsal) preview(null)
     updateControls()
   }
 
@@ -169,6 +169,19 @@ export function setupPlaylist(clock, preview) {
     const live = session.mode === 'midnight'
     if (!live) now = Date.now()
     const remaining = session.target - now
+    if (!live && remaining <= 0) {
+      // Align a late player once, but never rewind a song that kept playing
+      // while the tab was asleep. The audio element now owns the timeline.
+      if (!audio.seeking && audio.readyState >= 1 && audio.currentTime < cue() - .065) {
+        audio.currentTime = cue()
+      }
+      session = null
+      clearInterval(timer)
+      audio.playbackRate = 1
+      status('하이라이트 이후에도 계속 재생돼요.')
+      updateControls()
+      return
+    }
     if (live && remaining > 3000 && (performance.now() - lastCheck > 120000 ||
         (!session.finalCheck && remaining < 30000 && performance.now() - lastCheck > 10000))) {
       if (remaining < 30000) session.finalCheck = true
@@ -213,6 +226,7 @@ export function setupPlaylist(clock, preview) {
       status('실제 카운트다운이 시작됩니다.')
       return
     }
+    if (mode === 'midnight' && rehearsing) preview(null)
     cancel()
     source(track)
     session = { mode, target, preparing:true }
@@ -232,8 +246,9 @@ export function setupPlaylist(clock, preview) {
           status('실제 카운트다운이 시작됩니다.')
           return
         }
+        rehearsing = true
         session.target = Date.now() + 10000
-        status('10초 뒤 하이라이트가 시작돼요.')
+        status('10초 뒤 하이라이트부터 계속 재생돼요.')
         show(false)
       } else if (current < target - cue() * 1000) {
         audio.pause()
@@ -292,10 +307,11 @@ export function setupPlaylist(clock, preview) {
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && session?.mode === 'midnight') calibrate()
   })
-  return (now, state) => {
+  function tick(now, state) {
     if (!track) return
-    if (session?.mode === 'preview' && !session.preparing && !state.preview) {
-      cancel(false)
+    if (rehearsing && !state.preview) {
+      rehearsing = false
+      cancel()
       status(startText() + ' · 미리듣기 종료')
     }
     if (session?.mode === 'midnight' && !state.preview && state.phase === 'final' && !session.minimized) {
@@ -309,4 +325,5 @@ export function setupPlaylist(clock, preview) {
       lastDraw = now
     }
   }
+  return { tick, get rehearsing() { return rehearsing } }
 }

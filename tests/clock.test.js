@@ -55,6 +55,19 @@ test('preview shows a ten-second final followed by five seconds of celebration',
   });
 });
 
+test('music keeps the greeting until dismissed, except during the real Seoul countdown', () => {
+  const start = midnight - 3600_000
+  for (const elapsed of [10_000,15_000,60_000,3500_000]) {
+    assert.deepEqual(getState(start + elapsed, start, true), {
+      year: 2027, phase: 'celebrate', remaining: 0, preview: true,
+    })
+  }
+  assert.equal(getState(start + 15_000, null, true).phase, 'countdown')
+  assert.equal(getState(midnight - 10_000, start, true).phase, 'final')
+  assert.equal(getState(midnight - 10_000, start, true).preview, false)
+  assert.equal(getState(midnight, start, true).preview, false)
+})
+
 test('a suspended tab resumes from the clock instead of replaying skipped frames', () => {
   const start = midnight - 60_000;
   assert.equal(getState(start + 3_368, start).remaining, 6_632);

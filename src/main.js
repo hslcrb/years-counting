@@ -28,7 +28,7 @@ const greeting = find('#greeting')
 const yearArt = find('#year')
 const announce = find('#announcement')
 let previewStart = null
-let phase, year, simulating, lastSecond
+let phase, year, simulating, musicPreview, lastSecond
 let transition
 const clock = createServerClock()
 // Keep the countdown independent of the optional player and its UI dependencies.
@@ -60,6 +60,7 @@ function changeScene(state) {
   setSky(phase)
   if (phase === 'celebrate') audio.celebrate()
   simulating = state.preview
+  musicPreview = simulating && !!music?.rehearsing
   lastSecond = undefined
   if (!simulating) previewStart = null
   document.body.dataset.phase = phase
@@ -68,7 +69,8 @@ function changeScene(state) {
   greeting.hidden = phase !== 'celebrate'
   preview.hidden = !simulating && board.hidden
   preview.classList.toggle('playing', simulating)
-  preview.querySelector('span').textContent = simulating ? '미리보기 종료' : '마지막 10초 미리보기'
+  preview.querySelector('span').textContent = musicPreview ? '미리듣기 종료'
+    : simulating ? '미리보기 종료' : '마지막 10초 미리보기'
   announce.textContent = (simulating ? '미리보기. ' : '') +
     (phase === 'celebrate' ? greeting.textContent : phase === 'final' ? '마지막 10초' : '실시간 카운트다운')
 
@@ -92,10 +94,11 @@ function render() {
   const now = Math.floor(clock.now())
   // Server clock corrections must not change elapsed rehearsal time.
   const elapsed = previewStart === null ? null : Date.now() - previewStart
-  const state = getState(now, elapsed === null ? null : now - elapsed)
+  const state = getState(now, elapsed === null ? null : now - elapsed, music?.rehearsing)
   if (year !== state.year) setYear(state.year)
-  if (phase !== state.phase || simulating !== state.preview) changeScene(state)
-  music?.(now, state)
+  if (phase !== state.phase || simulating !== state.preview ||
+      musicPreview !== (state.preview && !!music?.rehearsing)) changeScene(state)
+  music?.tick(now, state)
   const { remaining } = state
   if (phase === 'countdown') {
     const seconds = Math.floor(remaining / 1000)
@@ -122,7 +125,8 @@ preview.addEventListener('click', () => {
   render()
 })
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && simulating && !document.querySelector('dialog[open]') && !document.body.classList.contains('designing')) {
+  if (e.key === 'Escape' && simulating && !find('#stage').hasAttribute('data-selecting') &&
+      !document.querySelector('dialog[open]') && !document.body.classList.contains('designing')) {
     e.stopImmediatePropagation()
     previewStart = null
     render()

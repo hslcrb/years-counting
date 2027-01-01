@@ -12,7 +12,7 @@ export function splitTime(ms) {
   ].map((value, index) => String(value).padStart(index === 4 ? 3 : 2, '0'));
 }
 
-export function getState(now, previewStart = null) {
+export function getState(now, previewStart = null, musicPreview = false) {
   // Shift once so UTC calendar operations always use Seoul's date.
   const seoulTime = now + KST_OFFSET;
   const currentYear = new Date(seoulTime).getUTCFullYear();
@@ -28,7 +28,8 @@ export function getState(now, previewStart = null) {
 
   if (previewStart !== null) {
     const elapsed = now - previewStart;
-    if (elapsed >= 0 && elapsed < FINAL_MS + 5_000) {
+    // The clock demo is timed. A music rehearsal stays up until dismissed.
+    if (elapsed >= 0 && (musicPreview || elapsed < FINAL_MS + 5_000)) {
       return {
         year,
         phase: elapsed < FINAL_MS ? 'final' : 'celebrate',

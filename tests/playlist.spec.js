@@ -283,6 +283,73 @@ test('the ten-second rehearsal lines up the selected cue and cancellation stops 
   expect(await attempts(page)).toBe(stopped)
 })
 
+async function reachHighlight(page) {
+  await open(page)
+  await track(page, 2).click()
+  await expectPlaying(page, 2)
+  await page.locator('#playlist-rehearse').click()
+  await expect(page.locator('#last')).toBeVisible()
+  await page.clock.fastForward(10_200)
+  await expect(page.locator('#greeting')).toBeVisible()
+  await expect.poll(() => audio(page).evaluate(node => node.currentTime)).toBeGreaterThan(19.9)
+  await expect(audio(page)).toHaveJSProperty('playbackRate', 1)
+}
+
+test('rehearsal keeps playing past the old timeout, including a long clock jump, until the exit is tapped', async ({ page }) => {
+  await reachHighlight(page)
+  const exit = page.getByRole('button', {name:'미리듣기 종료'})
+  const before = await audio(page).evaluate(node => node.currentTime)
+  const plays = await attempts(page)
+  await page.clock.fastForward(60_000)
+  await expect(page.locator('#greeting')).toBeVisible()
+  await expectPlaying(page, 2)
+  await expect.poll(() => audio(page).evaluate(node => node.currentTime)).toBeGreaterThan(before + .1)
+  expect(await attempts(page)).toBe(plays)
+  await expect(exit).toBeInViewport()
+  await exit.click()
+  await expect(page.locator('#board')).toBeVisible()
+  await expect(audio(page)).toHaveJSProperty('paused', true)
+  await expect(page.locator('#greeting')).toBeHidden()
+})
+
+test('automatic next song, pause and natural end leave the celebration open until Escape', async ({page}) => {
+  await reachHighlight(page)
+  const finish = () => audio(page).evaluate(node => { node.currentTime = node.duration - .08 })
+  await finish()
+  await expectPlaying(page, 1)
+  await expect(page.locator('#greeting')).toBeVisible()
+  await page.locator('#playlist-open').click()
+  await page.locator('#ny-auto').click()
+  await page.locator('#playlist-play').click()
+  await expect(audio(page)).toHaveJSProperty('paused', true)
+  await page.clock.fastForward(20_000)
+  await page.keyboard.press('Escape')
+  await expect(panel(page)).toBeHidden()
+  await expect(page.locator('#greeting')).toBeVisible()
+  await page.locator('#playlist-open').click()
+  await page.locator('#playlist-play').click()
+  await expectPlaying(page, 1)
+  await page.locator('#playlist-close').click()
+  await finish()
+  await expect(audio(page)).toHaveJSProperty('ended', true)
+  await page.clock.fastForward(120_000)
+  await expect(page.locator('#greeting')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#board')).toBeVisible()
+})
+
+test('the real final takes over from a music greeting and clears rehearsal playback', async ({page}) => {
+  await reachHighlight(page)
+  const now = await page.evaluate(() => Date.now())
+  await page.clock.fastForward(Date.parse('2026-12-31T14:59:52Z') - now)
+  await expect(page.locator('#last')).toBeVisible()
+  await expect(page.locator('#preview')).toBeHidden()
+  await expect(audio(page)).toHaveJSProperty('paused', true)
+  await page.clock.fastForward(9_000)
+  await expect(page.locator('#greeting')).toBeVisible()
+  await expect(page.locator('#preview')).toBeHidden()
+})
+
 test('an armed late join seeks to the live position, rewinds a lead, then crosses midnight at normal speed', async ({ page }) => {
   await open(page)
   await track(page, 1).click()
@@ -347,7 +414,7 @@ test('lyrics leave the dial, exit and footer in the viewport through rotation', 
       await page.waitForFunction(() => window.innerHeight === document.documentElement.clientHeight)
       await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
       const [stage, content, line, control] = await page.evaluate(p =>
-        ['#stage', p === 'clock' ? '#board' : '#final', '#ny-caption', '#preview'].map(selector=>{
+        ['#stage', p === 'clock' ? '#board' : p === 'ring' ? '#final' : '#greeting', '#ny-caption', '#preview'].map(selector=>{
           const r = document.querySelector(selector).getBoundingClientRect()
           return [r.top,r.bottom]
         }),phase)
@@ -355,6 +422,7 @@ test('lyrics leave the dial, exit and footer in the viewport through rotation', 
       expect(stage[1],name).toBeLessThanOrEqual(height + 1)
       expect(content[1],name).toBeLessThanOrEqual(line[0] + 1)
       expect(line[1],name).toBeLessThanOrEqual(control[0] + 1)
+      expect(control[1],name).toBeLessThanOrEqual(height + 1)
     }
   }
   await inspect('clock')
@@ -363,4 +431,18 @@ test('lyrics leave the dial, exit and footer in the viewport through rotation', 
   await page.locator('#playlist-rehearse').click()
   await expect(page.locator('#last')).toBeVisible()
   await inspect('ring')
+  await page.clock.fastForward(16_000)
+  await expect(page.locator('#greeting')).toBeVisible()
+  await inspect('celebrate')
+})
+
+test('saved mobile tile position leaves the music exit tappable after the dial disappears', async ({page}) => {
+  await page.setViewportSize({width:320, height:568})
+  await page.evaluate(() => localStorage.setItem('countdown.playlist.positions.v2', JSON.stringify({'playlist-open':[.25,.67]})))
+  await page.reload()
+  await reachHighlight(page)
+  await page.clock.fastForward(20_000)
+  await page.getByRole('button', {name:'미리듣기 종료'}).click({timeout:5000})
+  await expect(page.locator('#board')).toBeVisible()
+  await expect(audio(page)).toHaveJSProperty('paused', true)
 })

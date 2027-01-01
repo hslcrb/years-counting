@@ -26,6 +26,7 @@ export function positionPlaylist() {
   const panel = layer.querySelector('#playlist-panel')
   const handle = panel.querySelector('#playlist-drag')
   const ring = stage.querySelector('#final')
+  const exit = stage.querySelector('#preview')
   const saved = positions()
   let drag, frame
 
@@ -85,10 +86,14 @@ export function positionPlaylist() {
     if (preset) {
       const x = clamp(preset[0] * width, pad, width - w - pad)
       const y = clamp(preset[1] * height, pad, height - h - pad)
-      const dial = node === tile && !ring.hidden && box(ring)
-      // A saved tile can sit over the dial after a scene change. Move it
-      // temporarily and restore the original anchor on return to the board.
-      if (!dial || x + w <= dial.left || x >= dial.right || y + h <= dial.top || y >= dial.bottom) {
+      // Keep the exit tappable even after the dial changes to the greeting.
+      // Avoid overwriting the saved anchor when moving the tile temporarily.
+      const overlaps = element => {
+        const rect = box(element)
+        return x + w > rect.left && x < rect.right && y + h > rect.top && y < rect.bottom
+      }
+      if (node !== tile || !((!ring.hidden && overlaps(ring)) ||
+          (exit.classList.contains('playing') && overlaps(exit)))) {
         place(node, area, x, y)
         return
       }
@@ -182,7 +187,7 @@ export function positionPlaylist() {
     if (!frame) frame = requestAnimationFrame(() => { frame = 0; refresh() })
   }
   const sizes = new ResizeObserver(schedule)
-  for (const element of [layer, title, stage.querySelector('main'), tile, panel, ring]) sizes.observe(element)
+  for (const element of [layer, title, stage.querySelector('main'), tile, panel, ring, exit]) sizes.observe(element)
   const changes = new MutationObserver(schedule)
   changes.observe(document.body, { attributeFilter:['data-phase', 'class'] })
   changes.observe(stage, { attributeFilter:['class', 'style', 'data-font', 'data-layout'] })
